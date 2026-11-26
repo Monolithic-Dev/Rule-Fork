@@ -8,11 +8,16 @@ from jsonschema import Draft202012Validator
 
 from rulefork.core import InvalidProposal
 
+SCHEMA = json.loads(
+    (
+        Path(__file__).resolve().parents[4] / "contracts/rf-proposal.schema.json"
+    ).read_text(encoding="utf-8")
+)
 
-SCHEMA = json.loads((Path(__file__).resolve().parents[4] / "contracts/rf-proposal.schema.json").read_text(encoding="utf-8"))
 
-
-def validate_proposal(source: str, fields: dict[str, dict[str, Any]], raw: dict[str, Any]) -> dict[str, Any]:
+def validate_proposal(
+    source: str, fields: dict[str, dict[str, Any]], raw: dict[str, Any]
+) -> dict[str, Any]:
     errors = list(Draft202012Validator(SCHEMA).iter_errors(raw))
     if errors:
         raise InvalidProposal("STRUCTURAL_INVALID")
@@ -23,7 +28,7 @@ def validate_proposal(source: str, fields: dict[str, dict[str, Any]], raw: dict[
         raise InvalidProposal("DUPLICATE_CLAUSE")
     clause_ids = {c["id"] for c in clauses}
     for clause in clauses:
-        if source[clause["start_cp"]:clause["end_cp"]] != clause["exact_quote"]:
+        if source[clause["start_cp"] : clause["end_cp"]] != clause["exact_quote"]:
             raise InvalidProposal("SOURCE_SPAN_MISMATCH")
     assumptions = {a["id"] for a in raw["assumptions"]}
     if len(assumptions) != len(raw["assumptions"]):
@@ -42,7 +47,10 @@ def validate_proposal(source: str, fields: dict[str, dict[str, Any]], raw: dict[
         if not set(candidate["assumption_ids"]) <= assumptions:
             raise InvalidProposal("UNKNOWN_ASSUMPTION")
         for rule in candidate["rules"]:
-            if not set(rule["clause_ids"]) <= clause_ids or not set(rule["assumption_ids"]) <= assumptions:
+            if (
+                not set(rule["clause_ids"]) <= clause_ids
+                or not set(rule["assumption_ids"]) <= assumptions
+            ):
                 raise InvalidProposal("UNKNOWN_REFERENCE")
             _check_predicate(rule["when"], fields)
     for question in raw["questions"]:
@@ -52,12 +60,16 @@ def validate_proposal(source: str, fields: dict[str, dict[str, Any]], raw: dict[
     return raw
 
 
-def _check_predicate(node: dict[str, Any], fields: dict[str, dict[str, Any]], depth: int = 1) -> int:
+def _check_predicate(
+    node: dict[str, Any], fields: dict[str, dict[str, Any]], depth: int = 1
+) -> int:
     if depth > 8:
         raise InvalidProposal("AST_DEPTH")
     op = node["op"]
     if op in ("and", "or"):
-        size = 1 + sum(_check_predicate(child, fields, depth + 1) for child in node["args"])
+        size = 1 + sum(
+            _check_predicate(child, fields, depth + 1) for child in node["args"]
+        )
     elif op == "not":
         size = 1 + _check_predicate(node["arg"], fields, depth + 1)
     else:
@@ -66,7 +78,11 @@ def _check_predicate(node: dict[str, Any], fields: dict[str, dict[str, Any]], de
             raise InvalidProposal("UNKNOWN_FIELD")
         if "rhs_field" in node:
             rhs = fields.get(node["rhs_field"])
-            if rhs is None or rhs["type"] != field["type"] or rhs.get("unit") != field.get("unit"):
+            if (
+                rhs is None
+                or rhs["type"] != field["type"]
+                or rhs.get("unit") != field.get("unit")
+            ):
                 raise InvalidProposal("INCOMPATIBLE_FIELDS")
         else:
             values = node["values"] if op == "in" else [node["value"]]

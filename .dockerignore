@@ -1,0 +1,13 @@
+.git
+**/.venv
+**/node_modules
+**/.next
+**/.uv-cache
+**/.uv-python
+**/__pycache__
+**/.pytest_cache
+**/.hypothesis
+**/*.tsbuildinfo
+.env
+.env.*.local
+test-results
