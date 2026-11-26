@@ -1,0 +1,12 @@
+**/.venv/
+**/.uv-cache/
+**/.uv-python/
+**/__pycache__/
+**/.pytest_cache/
+**/.hypothesis/
+**/node_modules/
+**/.next/
+.env
+.env.*.local
+coverage/
+test-results/
