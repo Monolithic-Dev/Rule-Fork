@@ -1,13 +1,21 @@
 import type { components } from "../lib/dev-openapi";
+import { request } from "undici";
 
 type Preview = components["schemas"]["Preview"];
+
+export const dynamic = "force-dynamic";
 
 async function loadPreview(): Promise<Preview> {
   const base = process.env.RULEFORK_API_BASE_URL ?? "http://127.0.0.1:8000";
   if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(base) && base !== "http://api:8000") throw new Error("Local API address is invalid");
-  const response = await fetch(`${base}/api/v1/dev/fixture-preview`, { cache: "no-store", signal: AbortSignal.timeout(5000) });
-  if (!response.ok) throw new Error("Local fixture API is unavailable");
-  return response.json() as Promise<Preview>;
+  const response = await request(`${base}/api/v1/dev/fixture-preview`, {
+    method: "GET",
+    headersTimeout: 5000,
+    bodyTimeout: 5000,
+    maxRedirections: 0,
+  });
+  if (response.statusCode !== 200) throw new Error("Local fixture API is unavailable");
+  return response.body.json() as Promise<Preview>;
 }
 
 export default async function Home() {

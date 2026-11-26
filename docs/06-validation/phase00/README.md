@@ -81,3 +81,18 @@ The executable synthetic slice improves evidence for prototype feasibility and t
 ### Cached Trivy results and security gate
 
 A cached, bounded Trivy v0.76.2 scan of `apps/backend/uv.lock` and `apps/web/pnpm-lock.yaml` exited 0 with zero high/critical findings in each lockfile. Image scans with the same database **failed** (`--exit-code 1`): the API image reported 54 high/critical Debian 13.8 findings (one with a listed fixed version), one Python finding (fixed version listed), and six findings each in the build-installed `uv` and `uvx` binaries (fixed versions listed). The web image reported 26 high/critical findings under its Node.js target. These are scanner observations, not exploitability determinations. The current single-stage images include build tools; a multi-stage runtime and a reviewed base update may reduce findings, but neither has been implemented or retested. P00-A05 remains blocked. Do not merge or deploy from this state.
+
+### Image remediation and CI — 26 November 2026
+
+The preceding image-scan blocker is resolved by the changes following it. Both images now use multi-stage builds. The API runtime moved to pinned Python 3.12 Alpine, applies the available Alpine security upgrade, and excludes uv from runtime. The web runtime contains only Next standalone output, removes npm/Corepack tooling, and uses direct `undici==6.29.1` for its fixed loopback request. The pinned Node 24 build completed successfully, providing the missing Node 24 build evidence.
+
+| Check | Actual result |
+|---|---|
+| Rebuilt API image Trivy HIGH/CRITICAL scan | PASS: 0 findings |
+| Rebuilt web image Trivy HIGH/CRITICAL scan | PASS: 0 findings |
+| Hardened Compose HTTP smoke | PASS: web HTTP 200; W=11, D=6, U=3; two witnesses |
+| Chrome E2E against hardened containers | PASS: 1 test |
+| Local backend/web verification rerun | PASS: 13 Python tests, 2 Vitest tests, Ruff, Pyright, ESLint, TypeScript, OpenAPI, Next dynamic build and Compose config |
+| `actionlint` v1.7.7 | PASS: no workflow findings |
+
+The first E2E rerun failed because Compose was invoked relative to `apps/web`; it was rerun from repository root and passed. The Next build briefly exposed a static error-page regression after replacing global fetch; `dynamic = "force-dynamic"` restored server rendering, and the final build lists `/` as dynamic. A three-job, read-only GitHub Actions workflow now covers Python 3.12/PostgreSQL 18, Node 24/web/browser checks, container smoke, Gitleaks and Trivy. Remote CI results are pending until the commit is pushed.
