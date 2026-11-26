@@ -12,7 +12,7 @@ Adds locked Python and pnpm applications, a synthetic fixture, strict proposal c
 - P00-A02: synthetic six-row fixture W=11, D=6, U=3; two independently checked witnesses; q_anchor score 6/1. Case replay only.
 - P00-A03: 13 Python tests, Ruff, Pyright, OpenAPI snapshot pass. Full specified property matrix remains open.
 - P00-A04: API/web loopback and one Chrome E2E smoke pass; route absent by default, no approval UI.
-- P00-A05: PostgreSQL 18 rollback smoke, separate Docker image builds, Compose HTTP smoke, Gitleaks (four commits), `pip-audit` and `pnpm audit` pass. Trivy scan did not finish; CI and image scans remain open.
+- P00-A05: PostgreSQL 18 rollback smoke, separate Docker image builds, Compose HTTP smoke, Gitleaks (five commits), `pip-audit`, `pnpm audit`, and Trivy lockfile scans pass. **Trivy image scans fail** with high/critical findings; CI remains open.
 - P00-A06: `BLOCKED_PROVIDER`; owner directed free resources only, so no paid model call was made.
 - P00-A07: status, README, evidence, strategy review and this PR draft updated.
 
@@ -28,4 +28,4 @@ No application database migration. To stop the local profile, run `docker compos
 
 ## Review and merge gate
 
-Keep this PR as a draft. Complete Trivy and image scans, CI, Node 24/clean-clone verification, and remaining Phase 00 tests before merge. The provider probe stays blocked under the owner's free-only direction; any conditional gate acceptance must remain explicit. Do not begin Phase 01 from this PR.
+Keep this PR as a draft. Remediate and review the Trivy image findings, add CI, verify Node 24/clean clone, and complete remaining Phase 00 tests before merge. The provider probe stays blocked under the owner's free-only direction; any conditional gate acceptance must remain explicit. Do not begin Phase 01 from this PR.
