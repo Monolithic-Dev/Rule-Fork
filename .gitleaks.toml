@@ -1,0 +1,12 @@
+title = "RuleFork secret scan"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Historical research prose, not a credential"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+regexes = ['''Research direction:.*local signed test credentials, expiry/revocation checks''']
+paths = ['''docs/01-research/INDUSTRY_AND_OPPORTUNITY_RESEARCH\.md''']

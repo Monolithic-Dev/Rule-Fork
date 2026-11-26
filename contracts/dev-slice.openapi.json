@@ -1,0 +1,295 @@
+{
+  "components": {
+    "schemas": {
+      "Coverage": {
+        "additionalProperties": false,
+        "properties": {
+          "feasible_search_complete": {
+            "title": "Feasible Search Complete",
+            "type": "boolean"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "tested_count": {
+            "title": "Tested Count",
+            "type": "integer"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "scope",
+          "tested_count",
+          "feasible_search_complete",
+          "truncated"
+        ],
+        "title": "Coverage",
+        "type": "object"
+      },
+      "Impact": {
+        "additionalProperties": false,
+        "properties": {
+          "D": {
+            "title": "D",
+            "type": "integer"
+          },
+          "U": {
+            "title": "U",
+            "type": "integer"
+          },
+          "disagreement_row_count": {
+            "title": "Disagreement Row Count",
+            "type": "integer"
+          },
+          "overlap_weight": {
+            "title": "Overlap Weight",
+            "type": "integer"
+          },
+          "row_count": {
+            "title": "Row Count",
+            "type": "integer"
+          },
+          "total_weight": {
+            "title": "Total Weight",
+            "type": "integer"
+          },
+          "unknown_row_count": {
+            "title": "Unknown Row Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "row_count",
+          "total_weight",
+          "D",
+          "U",
+          "disagreement_row_count",
+          "unknown_row_count",
+          "overlap_weight"
+        ],
+        "title": "Impact",
+        "type": "object"
+      },
+      "Preview": {
+        "additionalProperties": false,
+        "properties": {
+          "approval_blockers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Approval Blockers",
+            "type": "array"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/Coverage"
+          },
+          "impact": {
+            "$ref": "#/components/schemas/Impact"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "model_origin": {
+            "title": "Model Origin",
+            "type": "string"
+          },
+          "provenance": {
+            "title": "Provenance",
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/RankedQuestion"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "source_quote": {
+            "title": "Source Quote",
+            "type": "string"
+          },
+          "source_sha256": {
+            "title": "Source Sha256",
+            "type": "string"
+          },
+          "witnesses": {
+            "items": {
+              "$ref": "#/components/schemas/Witness"
+            },
+            "title": "Witnesses",
+            "type": "array"
+          }
+        },
+        "required": [
+          "mode",
+          "model_origin",
+          "provenance",
+          "source_sha256",
+          "source_quote",
+          "coverage",
+          "impact",
+          "witnesses",
+          "questions",
+          "approval_blockers"
+        ],
+        "title": "Preview",
+        "type": "object"
+      },
+      "RankedQuestion": {
+        "additionalProperties": false,
+        "properties": {
+          "effort": {
+            "title": "Effort",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "score_denominator": {
+            "title": "Score Denominator",
+            "type": "integer"
+          },
+          "score_numerator": {
+            "title": "Score Numerator",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "worst_remaining": {
+            "title": "Worst Remaining",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "text",
+          "effort",
+          "score_numerator",
+          "score_denominator",
+          "worst_remaining"
+        ],
+        "title": "RankedQuestion",
+        "type": "object"
+      },
+      "Witness": {
+        "additionalProperties": false,
+        "properties": {
+          "case_id": {
+            "title": "Case Id",
+            "type": "string"
+          },
+          "facts": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Facts",
+            "type": "object"
+          },
+          "outcomes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Outcomes",
+            "type": "object"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "case_id",
+          "facts",
+          "outcomes",
+          "verified"
+        ],
+        "title": "Witness",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "RuleFork local fixture API",
+    "version": "0.0.1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/dev/fixture-preview": {
+      "get": {
+        "operationId": "fixture_preview_api_v1_dev_fixture_preview_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Fixture Preview"
+      }
+    },
+    "/health/live": {
+      "get": {
+        "operationId": "live_health_live_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Live Health Live Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Live"
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "ready_health_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Ready Health Ready Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ready"
+      }
+    }
+  }
+}

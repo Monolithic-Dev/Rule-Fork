@@ -1,10 +1,10 @@
 # RuleFork — Project Status and Gate Register
 
-**Revision:** 1.1 | **As of:** 25 November 2026 | **Owner:** project lead | **State:** Stage 08 documentation audit complete; Stage 09 architecture approval pending.
+**Revision:** 1.2 | **As of:** 26 November 2026 | **Owner:** project lead | **State:** Phase 00 implementation in progress; runtime gates partly verified.
 
 ## Executive status
 
-RuleFork (Decision Release Lab) is the approved idea. General design is documented in five principal Markdown files. Revision 1.1 closes documentation-level gaps, adds persistent context files, feature detail, milestone review and a machine-readable proposal schema. See [README index](README.md) and [directive audit](docs/04-product/05_PRODUCT_EXPERIENCE_DELIVERY.md#appendix-a--directive-coverage-audit-and-stage-08-closure-revision-11). This is not an implementation status report from a Git repository.
+RuleFork (Decision Release Lab) is the approved idea. General design is documented in five principal Markdown files. Phase 00 now has a local deterministic fixture preview and test suite. This is a synthetic local prototype; the full phase gate and product remain incomplete. See the [README index](README.md), [directive audit](docs/04-product/05_PRODUCT_EXPERIENCE_DELIVERY.md#appendix-a--directive-coverage-audit-and-stage-08-closure-revision-11), and [current verification](docs/06-validation/phase00/README.md).
 
 ## Stage and deadline register
 
@@ -14,9 +14,9 @@ RuleFork (Decision Release Lab) is the approved idea. General design is document
 | 06 final idea | APPROVED by user |
 | 07 scope | Defined in PRD; no new P0 additions |
 | 08 general docs | Produced, audited; architecture approval pending |
-| 09 architecture review | PENDING; static design, no runtime spike |
-| 10 phase specs | NOT STARTED; explicit gate |
-| 11 engineering | NOT STARTED |
+| 09 architecture review | Approved for Phase 00 implementation by user; full runtime validation pending |
+| 10 phase specs | Supplied for Phases 00–10 |
+| 11 engineering | Phase 00 local reasoning preview in progress; later phases not started |
 | 12 evaluation | NOT RUN |
 | 13 deployment | NOT RUN |
 | 14 submission | NOT SUBMITTED |
@@ -62,3 +62,15 @@ The current user instruction authorizes Phase 00 implementation. Repository insp
 The evaluator, independent small-scope oracle, structural/semantic validator, weighted replay, and rational question ranking are drafted. No Python test has run because Python 3.12 is unavailable to this sandbox; `uv python install 3.12` was denied network access. The validator and oracle still need runtime verification and further coverage. No API, browser UI, PostgreSQL smoke, locked dependencies, CI, security scan, or real provider probe has been completed. Provider compatibility remains `BLOCKED_PROVIDER`; no paid call was authorized or attempted. No benchmark or production metric was measured.
 
 The supporting `docs/`, `contracts/`, and `phases/` files were pre-existing untracked user content when work began and must be preserved. Branch publication and PR creation remain pending. See [Phase 00 evidence](docs/06-validation/phase00/README.md).
+
+## Phase 00 continuation — 26 November 2026
+
+The preceding implementation update records the initial restricted-sandbox result and is superseded for tool availability. The user merged PR #1 at `c1adcec` and authorized continued work. On branch `feat/phase-00-completion`, Python 3.12, uv and pnpm became available. The local API and Next page are implemented and testable with synthetic data. Backend checks: 12 tests, Ruff, Pyright and OpenAPI snapshot pass. Web checks: ESLint, TypeScript, two Vitest tests, Next build and one Playwright Chrome smoke pass. Live loopback API returned W=11, D=6, U=3 and two independently checked witnesses. These are local fixture results, not product or benchmark results.
+
+Node host is 26.5.0 versus the specified Node 24; compatibility on Node 24 remains unverified. Docker was started by the user; PostgreSQL 18 transaction/rollback smoke passed against a disposable container. Separate API/web image builds and a local Compose HTTP smoke passed. The containers were stopped without deleting their named volume. Gitleaks passed after a documented narrow historical-prose false-positive allowlist; Python and web dependency audits reported no known vulnerabilities. Trivy filesystem and image scans, CI, and Node 24 validation remain incomplete. The user specified free resources only and declined paid model usage. Provider compatibility remains `BLOCKED_PROVIDER`; no model call or substitute claim. Full Phase 00 gate remains open pending these checks and PR review.
+
+The tested local slice is committed on `feat/phase-00-completion` at `ce77af0`; a subsequent Gitleaks scan covered four commits with no findings. The documentation and evidence update is pending a separate commit. PR draft: [Phase 00 completion](docs/06-validation/phase00/PR_COMPLETION_DRAFT.md). Do not mark Phase 00 fully passed or start Phase 01.
+
+Draft PR #2 was opened from `feat/phase-00-completion`; GitHub reported no configured checks. A cached Trivy scan found zero high/critical findings in each lockfile, but image scans failed: 54 Debian findings plus Python/uv findings in the API image, and 26 Node.js target findings in the web image. Exploitability and remediation have not been assessed. P00-A05 is blocked; PR #2 must remain draft and unmerged. The current committed-history Gitleaks scan covered five commits with no findings. See the [verification ledger](docs/06-validation/phase00/README.md).
+
+The image blocker above is now remediated locally. Multi-stage Alpine/standalone runtime images rescan with zero high/critical findings, pass Compose HTTP smoke, and the web image builds under Node 24. A pinned, least-privilege GitHub Actions workflow has been added and passes local `actionlint`; remote checks are pending push. Provider compatibility remains `BLOCKED_PROVIDER` under the owner's free-only direction. Full Phase 00 is conditional on remote CI plus explicit owner acceptance of the skipped paid provider probe; Phase 01 has not started.

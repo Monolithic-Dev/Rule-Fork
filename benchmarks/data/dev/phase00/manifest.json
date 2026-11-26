@@ -1,0 +1,9 @@
+{
+  "fixture_version": "phase00/1",
+  "provenance": "SYNTHETIC",
+  "author": "RuleFork engineering spike",
+  "allowed_usage": "development and deterministic verification only; never holdout evaluation",
+  "source_sha256": "8b39c78a0df4416bb7b21a04206ac06ba9b1e796810bef7a8e735682a4fecb98",
+  "schema_sha256": "af6659873cdc50f08ca052d55644b9e70cf2ccfd9e2ebb4732c1f491e97a9a27",
+  "expected_sha256": "074c34cf2a7fcfaa1c305a3cd229c826974eb98854dfcc704cecdae1c94aceb2"
+}

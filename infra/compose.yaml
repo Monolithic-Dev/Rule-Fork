@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:18@sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    environment:
+      POSTGRES_USER: rulefork
+      POSTGRES_PASSWORD: ${RULEFORK_LOCAL_DB_PASSWORD:-local_only}
+      POSTGRES_DB: rulefork
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - rulefork_pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rulefork -d rulefork"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  api:
+    profiles: ["local"]
+    build:
+      context: ..
+      dockerfile: apps/backend/Dockerfile
+    environment:
+      RULEFORK_ENVIRONMENT: local
+      RULEFORK_DEV_SLICE_ENABLED: "true"
+    ports:
+      - "127.0.0.1:8000:8000"
+  web:
+    profiles: ["local"]
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+    environment:
+      RULEFORK_API_BASE_URL: http://api:8000
+    depends_on: [api]
+    ports:
+      - "127.0.0.1:3000:3000"
+volumes:
+  rulefork_pgdata:
