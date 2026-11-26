@@ -1,0 +1,146 @@
+{
+  "schema_version": "rf-proposal/1",
+  "clauses": [
+    {
+      "id": "c1",
+      "start_cp": 0,
+      "end_cp": 61,
+      "exact_quote": "Returns are allowed within 14 days of delivery or activation.",
+      "status": "SUPPORTED"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "a_delivery",
+      "clause_ids": [
+        "c1"
+      ],
+      "meaning": "Count calendar days from delivery.",
+      "kind": "INFERRED"
+    },
+    {
+      "id": "a_activation",
+      "clause_ids": [
+        "c1"
+      ],
+      "meaning": "Count calendar days from activation.",
+      "kind": "INFERRED"
+    },
+    {
+      "id": "a_inclusive",
+      "clause_ids": [
+        "c1"
+      ],
+      "meaning": "Day 14 is included.",
+      "kind": "INFERRED"
+    },
+    {
+      "id": "a_outside",
+      "clause_ids": [
+        "c1"
+      ],
+      "meaning": "Known outside-window returns are denied.",
+      "kind": "INFERRED"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "h_delivery",
+      "priority": "ORDERED",
+      "rules": [
+        {
+          "id": "return_window",
+          "when": {
+            "op": "lte",
+            "field": "days_since_delivery",
+            "value": 14
+          },
+          "outcome": "ALLOW",
+          "clause_ids": [
+            "c1"
+          ],
+          "assumption_ids": [
+            "a_delivery",
+            "a_inclusive"
+          ]
+        }
+      ],
+      "default": "DENY",
+      "default_clause_ids": [
+        "c1"
+      ],
+      "default_assumption_ids": [
+        "a_outside"
+      ],
+      "covered_clause_ids": [
+        "c1"
+      ],
+      "assumption_ids": [
+        "a_delivery",
+        "a_inclusive",
+        "a_outside"
+      ]
+    },
+    {
+      "key": "h_activation",
+      "priority": "ORDERED",
+      "rules": [
+        {
+          "id": "return_window",
+          "when": {
+            "op": "lte",
+            "field": "days_since_activation",
+            "value": 14
+          },
+          "outcome": "ALLOW",
+          "clause_ids": [
+            "c1"
+          ],
+          "assumption_ids": [
+            "a_activation",
+            "a_inclusive"
+          ]
+        }
+      ],
+      "default": "DENY",
+      "default_clause_ids": [
+        "c1"
+      ],
+      "default_assumption_ids": [
+        "a_outside"
+      ],
+      "covered_clause_ids": [
+        "c1"
+      ],
+      "assumption_ids": [
+        "a_activation",
+        "a_inclusive",
+        "a_outside"
+      ]
+    }
+  ],
+  "unsupported": [],
+  "questions": [
+    {
+      "key": "q_anchor",
+      "text": "Which event starts the return window?",
+      "effort": 1,
+      "options": [
+        {
+          "id": "delivery",
+          "label": "Delivery",
+          "candidate_keys": [
+            "h_delivery"
+          ]
+        },
+        {
+          "id": "activation",
+          "label": "Activation",
+          "candidate_keys": [
+            "h_activation"
+          ]
+        }
+      ]
+    }
+  ]
+}
