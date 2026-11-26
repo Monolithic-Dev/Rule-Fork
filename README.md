@@ -1,6 +1,6 @@
 # RuleFork — Decision Release Lab
 
-**Version:** general design baseline 1.1 | **Date:** 25 November 2026 | **Status:** documentation only; product approved, architecture approval pending.
+**Version:** general design baseline 1.1 plus partial Phase 00 implementation | **Date:** 26 November 2026 | **Status:** local synthetic prototype; Phase 00 gate open.
 
 RuleFork helps customer-support and commerce teams test the consequences of ambiguous business policies before release. A model proposes source-linked interpretations; a deterministic evaluator discovers conflicting outcomes; a planner ranks clarification questions by worst-case weighted decision-disagreement reduction; an authorized owner resolves and approves an exact version. The output is a portable decision contract and reproducible tests, not a live refund, legal certification or production decision service.
 
@@ -33,4 +33,23 @@ BUILD 2036, Applied AI & Agentic Intelligence. Submission date 30 November 2026;
 
 ## Current implementation
 
-Phase 00 has a partial local Python reasoning spike in `apps/backend/src/rulefork` and a synthetic fixture in `benchmarks/data/dev/phase00`. It is not an executable product or verified release. Python 3.12 and dependency installation are currently blocked in this environment; the Python tests have not run. The design documentation above remains the product contract.
+Phase 00 has a local synthetic reasoning preview in `apps/backend` and `apps/web`. It is not a product release. The backend validates the supplied proposal, evaluates six synthetic cases, checks the two disagreement witnesses with a separate interpreter, and ranks one closed clarification question. It does not call a model or accept user policy input.
+
+Local Windows PowerShell quickstart (Python 3.12, uv, Node 24, pnpm 11 required):
+
+```powershell
+cd apps/backend
+uv sync --locked
+$env:RULEFORK_DEV_SLICE_ENABLED='true'
+uv run uvicorn rulefork.api:app --host 127.0.0.1 --port 8000
+```
+
+In a second terminal:
+
+```powershell
+cd apps/web
+pnpm install --frozen-lockfile
+pnpm dev --hostname 127.0.0.1 --port 3000
+```
+
+Open `http://127.0.0.1:3000`. The backend route is absent unless the flag is set. Both services bind to loopback. Run `scripts/verify-phase00.ps1` for checks; see [measured evidence](docs/06-validation/phase00/README.md) for current pass and blocked gates. The design documentation above remains the product contract.

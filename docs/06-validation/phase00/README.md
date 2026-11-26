@@ -31,3 +31,49 @@ Against both the original and revised judging weights in `CLAUDE.md`, the only n
 ## Known limitations and handoff
 
 Finish semantic case validation and full bounded AST checks, execute the Python suite, add independent witness suppression on mismatch, and complete API/web, lockfiles, PostgreSQL, CI, and security gates. Run a provider probe only after account, terms, pricing, and spend authorization are settled. Stop at Phase 00 exit; do not start Phase 01 from this partial state.
+
+## Continuation evidence — 26 November 2026
+
+The initial sandbox results above are retained as historical evidence. With authorized host access, Python 3.12.13, uv 0.11.2, pnpm 11.3.0, Next 16.4.6, and Chrome became available. Current branch: `feat/phase-00-completion`, uncommitted while checks continue.
+
+| Executed command | Result |
+|---|---|
+| `uv sync --locked` | PASS; 53 resolved packages, 52 checked |
+| `uv run ruff check .` / `uv run ruff format --check .` | PASS after fixes |
+| `uv run pyright` | PASS: 0 errors, 0 warnings |
+| `uv run pytest -q` | PASS: 12 tests |
+| `uv run python ../../scripts/export-dev-openapi.py --check` | PASS |
+| `uv run uvicorn ...` and loopback GET | PASS: W=11, D=6, U=3, two verified witnesses, SEEDED; readiness HTTP 200 |
+| 20 warm `run_slice()` invocations | p50 1.536 ms, p95 1.748 ms; Windows host, no network/boot |
+| `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` | PASS; two Vitest tests, Next production build |
+| `pnpm exec playwright test` | PASS: one Chrome E2E smoke on live loopback API/web |
+| `pnpm audit --prod --audit-level high` | PASS: no known vulnerabilities reported |
+| `docker compose ... config --quiet` | PASS; database image pull ongoing at time of writing |
+
+Node 26.5.0 was used for the web checks; the project specifies Node 24. The browser test used installed Chrome. Docker DB smoke, container builds and Gitleaks/Trivy scans have not passed yet. No real provider call was made: the owner requested free resources only. The fixture is synthetic and case replay only; no own-input workflow, approval, full search or evaluation benchmark is complete.
+
+### Final local checks in this continuation
+
+- `uv run pytest -q`: **13 passed** after fixture manifest integrity test. `uv run pyright`: 0 errors/warnings. Ruff lint/format passed.
+- `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-phase00.ps1`: exit 0; locked backend and web installs, backend tests/OpenAPI, web lint/type/test/build, Compose config and Git diff check. Node 26 engine warning remains.
+- `pnpm exec playwright test`: 1 passed in installed Chrome against running loopback API and web.
+- `uv run python ../../scripts/smoke-db.py`: PASS against PostgreSQL 18; parameterized insert/read, rollback, second connection confirmed no table. First attempt failed due an invalid psycopg transaction-context rollback call; corrected and rerun.
+- Pulled PostgreSQL image digest: `postgres@sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b`; Compose is pinned to it. `docker compose ... down` stopped the service without `-v`.
+- `pnpm audit --prod --audit-level high`: no known vulnerabilities reported. Gitleaks, Trivy, Python advisory scan, and container image build/scan remain not run. The local toolchain is not a release security certification.
+
+Acceptance state: P00-A01 partially passed (locks and local install; Node 24 clean clone and container builds open); A02 passed for the six-row case replay fixture; A03 passed for the implemented 13 tests, with larger property matrix still open; A04 passed for local API/web/browser fixture preview, subject to the synthetic scope; A05 partial (DB passed, scans and container builds open); A06 `BLOCKED_PROVIDER` by free-only user direction; A07 docs and PR handoff pending. Overall **conditional local foundation, full Phase 00 gate not passed**.
+
+### Container and security checks
+
+- `docker compose --profile local build`: initial combined attempt failed during container uv install; a separate retry built `infra-api`, and `docker compose ... build web` exited 0. Dockerfile bases were pinned to observed Python and Node digests; Compose PostgreSQL digest was pinned after pull.
+- `docker compose --profile local up -d api web`: PASS. Loopback API returned W=11, D=6, U=3 and two witnesses; loopback web returned HTTP 200 with `Synthetic seeded preview`. Services were stopped with `down` and no volume deletion.
+- `uvx pip-audit` against exported production lock requirements: PASS, no known vulnerabilities. First attempt failed because the editable local project was exported with hashes; rerun excluded it.
+- Gitleaks v8.30.1 Git scan: initial single generic-key finding on historical prose in `docs/01-research/INDUSTRY_AND_OPPORTUNITY_RESEARCH.md:134`; line inspected and confirmed false positive. Narrow `.gitleaks.toml` allowlist applies only to the specific generic-key rule and phrase/path; rerun scanned three commits and found no leaks. This does not scan the current uncommitted changes.
+- Trivy v0.76.2 filesystem scan: **INCOMPLETE**. Vulnerability DB downloaded, but the broad scan did not finish in reasonable time. A narrower run was also stopped after prolonged scanning. No Trivy clean result or container-image scan is claimed.
+- Final web rerun: `pnpm install --frozen-lockfile`, lint, typecheck, two Vitest tests, and Next build all passed on Node 26.5.0. Node 24 validation remains open.
+
+Current handoff: commit the verified local work, scan the new commits with Gitleaks, complete Trivy and CI gates before merge, and keep provider compatibility explicitly blocked under the owner's free-only direction. Do not treat this as full Phase 00 or move to Phase 01.
+
+## Milestone winning-strategy review — Phase 00 continuation
+
+The executable synthetic slice improves evidence for prototype feasibility and technical depth under both the original and revised internal judging weights in `CLAUDE.md`: a real deterministic engine, independent small-scope witness check, closed-answer minimax arithmetic, API, and local browser preview now run. This is development evidence only. Originality relative to AWS/VERIMED, interpretation quality from a real model, measurable impact, public usability, commercial demand, and benchmark superiority remain unproven. No internal weight has been changed. The strongest current demo statement is a seeded six-row case replay with W=11, D=6, U=3 and two checked disagreements; it is not a model-generated result or full domain proof.
