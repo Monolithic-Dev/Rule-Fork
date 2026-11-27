@@ -3,6 +3,10 @@
 **Branch:** `feat/phase-10-final-verification`
 **Status:** OFFLINE_VERIFICATION_COMPLETE_EXTERNAL_SUBMISSION_BLOCKED
 
+## Critical audit correction
+
+The submission validator now rejects non-object manifests and invalid text field types with safe validation errors instead of raising an attribute error. Regression coverage was added. Current verification: backend Ruff, Pyright and pytest pass (110 tests, one existing short HMAC-key warning); the draft submission manifest passes; the Phase 09 release manifest hash passes. The Phase 07 public summary is absent, so its checker reports `NOT_RUN` and no benchmark report is claimed. Persistence-backed API acceptance, live provider validation, public deployment and external submission remain blocked.
+
 ## Implemented Artifacts
 - `scripts/validate-submission.py` — validates submission manifest schema and 1,024-char portal limits (`draft` vs `release` mode)
 - `docs/07-submission/SUBMISSION_MANIFEST.json` — draft submission manifest

@@ -42,3 +42,10 @@ def test_P10_submission_manifest_rejects_oversize_brief() -> None:
         {"prototype_brief": "x" * 1025}, mode="draft"
     )
     assert any("EXCEEDS_1024_CHARS:prototype_brief" in e for e in errors)
+
+
+def test_P10_submission_manifest_rejects_non_object_and_wrong_text_types() -> None:
+    mod = _load_validator()
+    assert mod.validate_submission_manifest([], mode="draft") == ["MANIFEST_NOT_OBJECT"]
+    errors = mod.validate_submission_manifest({"prototype_brief": 123}, mode="draft")
+    assert "INVALID_FIELD_TYPE:prototype_brief:string" in errors

@@ -21,9 +21,17 @@ def validate_submission_manifest(manifest: dict[str, Any], *, mode: str = "draft
     """Validate submission manifest; return list of errors (empty = valid)."""
     errors: list[str] = []
 
+    if not isinstance(manifest, dict):
+        return ["MANIFEST_NOT_OBJECT"]
+
+    if mode not in {"draft", "release"}:
+        return [f"INVALID_MODE:{mode}"]
+
     for field in ("prototype_brief", "technology_stack"):
         val = manifest.get(field)
-        if isinstance(val, str) and len(val) > MAX_TEXT_LEN:
+        if val is not None and not isinstance(val, str):
+            errors.append(f"INVALID_FIELD_TYPE:{field}:string")
+        elif isinstance(val, str) and len(val) > MAX_TEXT_LEN:
             errors.append(f"EXCEEDS_1024_CHARS:{field}:{len(val)}")
 
     if mode == "release":
