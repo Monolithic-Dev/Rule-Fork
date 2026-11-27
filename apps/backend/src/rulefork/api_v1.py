@@ -80,6 +80,16 @@ class ProjectDTO(StrictDTO):
     mode: str
 
 
+class CaseSetSummaryDTO(StrictDTO):
+    id: str
+    project_id: str
+    provenance: str
+    field_schema_hash: str
+    content_hash: str
+    row_count: int
+    total_weight: int
+
+
 def _error_response(
     status_code: int,
     code: str,
@@ -239,19 +249,63 @@ def list_projects(request: Request) -> list[ProjectDTO]:
     ]
 
 
+@router.get("/projects/{project_id}/sources", response_model=list[SourceVersionDTO])
+def list_sources(project_id: str, request: Request) -> list[SourceVersionDTO]:
+    try:
+        uuid.UUID(project_id)
+    except ValueError as exc:
+        raise _error_response(
+            422, "INVALID_PROJECT_ID", "Invalid project UUID"
+        ) from exc
+    token = request.cookies.get("rf_demo_session")
+    if not token:
+        raise _error_response(401, "AUTH_REQUIRED", "Authentication required")
+    from rulefork.infrastructure.demo_sessions import sha256_hex
+
+    repository = configured_repository()
+    if repository is None:
+        raise _error_response(
+            503, "PERSISTENCE_UNAVAILABLE", "Sources unavailable", retryable=True
+        )
+    try:
+        rows = repository.list_sources(project_id, sha256_hex(token))
+    except Exception as exc:
+        raise _error_response(
+            503, "PERSISTENCE_UNAVAILABLE", "Sources unavailable", retryable=True
+        ) from exc
+    return [SourceVersionDTO.model_validate(row) for row in rows]
+
+
 class CaseImportRequest(StrictDTO):
     csv_text: str
     field_schema: dict[str, dict[str, Any]]
 
 
-class CaseSetSummaryDTO(StrictDTO):
-    id: str
-    project_id: str
-    provenance: str
-    field_schema_hash: str
-    content_hash: str
-    row_count: int
-    total_weight: int
+@router.get("/projects/{project_id}/case-sets", response_model=list[CaseSetSummaryDTO])
+def list_case_sets(project_id: str, request: Request) -> list[CaseSetSummaryDTO]:
+    try:
+        uuid.UUID(project_id)
+    except ValueError as exc:
+        raise _error_response(
+            422, "INVALID_PROJECT_ID", "Invalid project UUID"
+        ) from exc
+    token = request.cookies.get("rf_demo_session")
+    if not token:
+        raise _error_response(401, "AUTH_REQUIRED", "Authentication required")
+    from rulefork.infrastructure.demo_sessions import sha256_hex
+
+    repository = configured_repository()
+    if repository is None:
+        raise _error_response(
+            503, "PERSISTENCE_UNAVAILABLE", "Case sets unavailable", retryable=True
+        )
+    try:
+        rows = repository.list_case_sets(project_id, sha256_hex(token))
+    except Exception as exc:
+        raise _error_response(
+            503, "PERSISTENCE_UNAVAILABLE", "Case sets unavailable", retryable=True
+        ) from exc
+    return [CaseSetSummaryDTO.model_validate(row) for row in rows]
 
 
 @router.post(

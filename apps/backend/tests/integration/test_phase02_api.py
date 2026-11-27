@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import os
+
+import pytest
 from fastapi.testclient import TestClient
 
 from rulefork.api import create_app
@@ -84,3 +87,24 @@ def test_synthetic_cases_deterministic() -> None:
     assert c1.content_hash == c2.content_hash
     assert c1.field_schema_hash == c2.field_schema_hash
     assert len(c1.cases) > 0
+
+
+@pytest.mark.skipif(
+    not os.getenv("DATABASE_URL"), reason="requires disposable PostgreSQL"
+)
+def test_persisted_sources_are_read_in_project_scope() -> None:
+    client = TestClient(create_app(dev_enabled=False))
+    session = client.post(
+        "/api/v1/demo/sessions", headers={"Origin": "http://127.0.0.1:3000"}
+    )
+    pid = session.json()["project_id"]
+    headers = {"X-CSRF-Token": session.json()["csrf_token"]}
+    created = client.post(
+        f"/api/v1/projects/{pid}/sources",
+        json={"text": "Policy", "redaction_confirmed": True},
+        headers=headers,
+    )
+    assert created.status_code == 201
+    sources = client.get(f"/api/v1/projects/{pid}/sources")
+    assert sources.status_code == 200
+    assert sources.json()[0]["id"] == created.json()["id"]

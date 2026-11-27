@@ -94,6 +94,54 @@ class MutationRepository:
                 for row in rows
             ]
 
+    def list_sources(self, project_id: str, token_digest: str) -> list[dict[str, Any]]:
+        with self.engine.connect() as conn:
+            rows = conn.execute(
+                text("""
+                SELECT s.id, s.project_id, s.sha256, s.normalized_text, s.byte_count
+                FROM source_versions s JOIN projects p ON p.id = s.project_id
+                JOIN principals x ON x.id = p.owner_id
+                WHERE s.project_id = :project AND x.token_digest = :token
+                ORDER BY s.created_at, s.id
+            """),
+                {"project": project_id, "token": token_digest},
+            ).mappings()
+            return [
+                {
+                    **dict(row),
+                    "id": str(row["id"]),
+                    "project_id": str(row["project_id"]),
+                }
+                for row in rows
+            ]
+
+    def list_case_sets(
+        self, project_id: str, token_digest: str
+    ) -> list[dict[str, Any]]:
+        with self.engine.connect() as conn:
+            rows = conn.execute(
+                text("""
+                SELECT c.id, c.project_id, c.provenance, c.field_schema_hash,
+                       c.content_hash, count(k.id) AS row_count,
+                       coalesce(sum(k.weight), 0) AS total_weight
+                FROM case_sets c JOIN projects p ON p.id = c.project_id
+                JOIN principals x ON x.id = p.owner_id
+                LEFT JOIN cases k ON k.case_set_id = c.id
+                WHERE c.project_id = :project AND x.token_digest = :token
+                GROUP BY c.id, c.project_id, c.provenance, c.field_schema_hash, c.content_hash
+                ORDER BY c.created_at, c.id
+            """),
+                {"project": project_id, "token": token_digest},
+            ).mappings()
+            return [
+                {
+                    **dict(row),
+                    "id": str(row["id"]),
+                    "project_id": str(row["project_id"]),
+                }
+                for row in rows
+            ]
+
     def create_case_set(self, project_id: str, case_set_id: str, imported: Any) -> None:
         with self.engine.begin() as conn:
             owner = conn.execute(
