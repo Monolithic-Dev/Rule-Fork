@@ -8,6 +8,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
+from rulefork.application.imports import ImportValidationError, parse_csv_cases
 from rulefork.application.sources import SourceValidationError, normalize_source
 from rulefork.infrastructure.demo_sessions import issue_demo_credentials, verify_origin
 from rulefork.infrastructure.settings import Settings
@@ -153,3 +154,60 @@ def validate_and_create_source(
 def list_projects() -> dict[str, Any]:
     """List scoped projects (requires authenticated principal)."""
     raise _error_response(401, "AUTH_REQUIRED", "Authentication required")
+
+
+class CaseImportRequest(StrictDTO):
+    csv_text: str
+    field_schema: dict[str, dict[str, Any]]
+
+
+class CaseSetSummaryDTO(StrictDTO):
+    id: str
+    project_id: str
+    provenance: str
+    field_schema_hash: str
+    content_hash: str
+    row_count: int
+    total_weight: int
+
+
+@router.post(
+    "/projects/{project_id}/cases/import",
+    status_code=201,
+    response_model=CaseSetSummaryDTO,
+)
+def import_csv_cases(
+    project_id: str,
+    body: CaseImportRequest,
+    response: Response,
+) -> CaseSetSummaryDTO:
+    """Validate and import a bounded CSV case set (1 MiB, 1,000 rows)."""
+    try:
+        uuid.UUID(project_id)
+    except ValueError as exc:
+        raise _error_response(
+            422, "INVALID_PROJECT_ID", "Invalid project UUID"
+        ) from exc
+
+    try:
+        imported = parse_csv_cases(body.csv_text.encode("utf-8"), body.field_schema)
+    except ImportValidationError as exc:
+        status = 413 if exc.code == "CSV_TOO_LARGE" else 422
+        detail_field = exc.field or (f"row_{exc.row}" if exc.row else None)
+        raise _error_response(
+            status,
+            exc.code,
+            "CSV import validation failed",
+            details=[ErrorDetail(field=detail_field, reason=exc.code)],
+        ) from exc
+
+    response.headers["Cache-Control"] = "no-store"
+    return CaseSetSummaryDTO(
+        id=str(uuid.uuid4()),
+        project_id=project_id,
+        provenance="IMPORTED",
+        field_schema_hash=imported.field_schema_hash,
+        content_hash=imported.content_hash,
+        row_count=imported.row_count,
+        total_weight=imported.total_weight,
+    )
