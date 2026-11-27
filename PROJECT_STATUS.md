@@ -115,3 +115,11 @@ Phase 04 (`feat/phase-04-primary-workflow`) was merged to `main` at `b502b75`. O
 - `domain/coverage.py`: `Coverage` and `compute_impact_buckets` (4 mutually exclusive buckets summing to `total_weight`).
 - `tests/property/test_reasoning_invariants.py`: RF-IMP-005 §3.4 golden planner fixture and Hypothesis case-permutation invariance.
 - Verification: `ruff format --check .`, `ruff check .`, `pyright` (0 errors), `pytest -q` (35 passed). See [Phase 05 evidence](docs/06-validation/phase05/README.md).
+
+## Phase 05 critical audit — 27 November 2026
+
+The Phase 05 branch is the earliest incomplete phase. The prior 35-test result describes an offline slice only. Critical review found unbounded integer-list construction before the search cap. This was fixed with cardinality-first selection and lazy integer ranges; two regression tests were added. Local checks pass: Ruff, Pyright (0 errors), and pytest (37 passed, one existing short test-key warning). Full G05-01 through G05-09 acceptance is not achieved; worker cancellation/deadline, minimal witness selection, complete partition/adaptive semantics, integrated API/UI, timing, PostgreSQL and browser verification remain open. No paid provider use. The unrelated pre-existing modification to `apps/backend/tests/security/__init__.py` was preserved. See [Phase 05 review evidence](docs/06-validation/phase05/README.md). Stop at Phase 05 boundary.
+
+## Earlier-phase audit correction — 27 November 2026
+
+Phase 05 is not the earliest unfulfilled acceptance gate. Inspection of the merged Phase 02/03 API found source and case-import routes that return generated IDs without persistence or project authorization, and demo bootstrap that does not persist or seed a project. These remain incomplete integration work regardless of merge status. Phase 04 fixture freezing aliased caller-owned facts; the audit repair copies facts and adds a mutation regression. Ruff and Pyright pass; the full existing backend suite passes 38 tests (one existing test-key warning). Docker integration is BLOCKED: Docker Desktop Linux engine pipe is absent. No claim of complete all-phase verification or readiness is warranted. Earlier provider validation remains blocked by the free-only requirement. Resume at missing predecessor acceptance gates before advancing Phase 05.
