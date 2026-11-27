@@ -78,6 +78,22 @@ class MutationRepository:
                 },
             )
 
+    def list_projects(self, token_digest: str) -> list[dict[str, str]]:
+        with self.engine.connect() as conn:
+            rows = conn.execute(
+                text(
+                    "SELECT p.id, p.title, p.mode FROM projects p "
+                    "JOIN principals x ON x.id = p.owner_id "
+                    "WHERE x.token_digest = :token AND p.deleted_at IS NULL "
+                    "ORDER BY p.created_at, p.id"
+                ),
+                {"token": token_digest},
+            ).mappings()
+            return [
+                {"id": str(row["id"]), "title": row["title"], "mode": row["mode"]}
+                for row in rows
+            ]
+
     def create_case_set(self, project_id: str, case_set_id: str, imported: Any) -> None:
         with self.engine.begin() as conn:
             owner = conn.execute(

@@ -74,6 +74,12 @@ class SourceVersionDTO(StrictDTO):
     byte_count: int
 
 
+class ProjectDTO(StrictDTO):
+    id: str
+    title: str
+    mode: str
+
+
 def _error_response(
     status_code: int,
     code: str,
@@ -208,10 +214,29 @@ def validate_and_create_source(
     )
 
 
-@router.get("/projects")
-def list_projects() -> dict[str, Any]:
-    """List scoped projects (requires authenticated principal)."""
-    raise _error_response(401, "AUTH_REQUIRED", "Authentication required")
+@router.get("/projects", response_model=list[ProjectDTO])
+def list_projects(request: Request) -> list[ProjectDTO]:
+    """List projects owned by the authenticated demo session."""
+    token = request.cookies.get("rf_demo_session")
+    if not token:
+        raise _error_response(401, "AUTH_REQUIRED", "Authentication required")
+    from rulefork.infrastructure.demo_sessions import sha256_hex
+
+    token_digest = sha256_hex(token)
+    repository = configured_repository()
+    if repository is not None:
+        try:
+            rows = repository.list_projects(token_digest)
+        except Exception as exc:
+            raise _error_response(
+                503, "PERSISTENCE_UNAVAILABLE", "Projects unavailable", retryable=True
+            ) from exc
+        return [ProjectDTO.model_validate(row) for row in rows]
+    return [
+        ProjectDTO(id=project.project_id, title="RuleFork Demo", mode="DEMO")
+        for project in _demo_projects.values()
+        if project.token_digest == token_digest
+    ]
 
 
 class CaseImportRequest(StrictDTO):
