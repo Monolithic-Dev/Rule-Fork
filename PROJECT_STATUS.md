@@ -1,6 +1,6 @@
 # RuleFork — Project Status and Gate Register
 
-**Revision:** 1.4 | **As of:** 27 November 2026 | **Owner:** project lead | **State:** Phase 01 merged (`9f86076`); Phase 02 offline vertical-slice foundation complete (`PASS_OFFLINE_SLICE`), Docker/PG18 offline.
+**Revision:** 1.5 | **As of:** 27 November 2026 | **Owner:** project lead | **State:** Phase 02 merged (`b5946c5`); Phase 03 offline core domain & CSV import complete (`PASS_OFFLINE_SLICE`).
 
 ## Executive status
 
@@ -94,3 +94,10 @@ Phase 01 (`feat/phase-01-technical-validation`) was merged to `main` at `9f86076
 - Infrastructure & identity: `db.py` (`scoped_session`), `identity.py` (`verify_access_token` with `pyjwt[crypto]`), `demo_sessions.py` (256-bit capability cookie, CSRF, Origin).
 - Application & `/api/v1`: `sources.py` (NFC/LF, 50 KiB, redaction), `cases.py` (`build_synthetic_cases`), `api_v1.py` (`/api/v1/demo/sessions`, `/api/v1/projects/{id}/sources`, `/api/v1/projects`).
 - Verification: `ruff format --check .`, `ruff check .`, `pyright` (0 errors), `pytest -q` (28 passed). Docker Desktop was offline (`NOT_RUN_DOCKER_OFFLINE`). See [Phase 02 evidence](docs/06-validation/phase02/README.md).
+
+## Phase 03 implementation update — 27 November 2026
+
+Phase 02 (`feat/phase-02-vertical-slice`) was merged to `main` at `b5946c5`. On branch `feat/phase-03-core-domain-data`, Phase 03 core domain and data ingestion is implemented:
+- Migration `0002_core_domain_data.py`: `approvals` and `comparisons` tables.
+- Bounded CSV import (`application/imports.py` + `POST /api/v1/projects/{id}/cases/import`): 1 MiB / 1,000-row caps, strict typed parsing, no raw cell value leaks in errors.
+- Verification: `ruff format --check .`, `ruff check .`, `pyright` (0 errors), `pytest -q` (31 passed). See [Phase 03 evidence](docs/06-validation/phase03/README.md).
