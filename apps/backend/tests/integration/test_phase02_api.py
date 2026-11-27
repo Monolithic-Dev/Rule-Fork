@@ -20,12 +20,16 @@ def test_demo_session_and_private_projects_auth() -> None:
     assert "csrf_token" in data
     assert "rf_demo_session" in resp.cookies
 
+    listed = client.get("/api/v1/projects")
+    assert listed.status_code == 200
+    assert listed.json()[0]["id"] == data["project_id"]
+
     bad_origin = client.post(
         "/api/v1/demo/sessions", headers={"Origin": "https://evil.example"}
     )
     assert bad_origin.status_code == 403
 
-    unauth = client.get("/api/v1/projects")
+    unauth = TestClient(create_app(dev_enabled=False)).get("/api/v1/projects")
     assert unauth.status_code == 401
 
 
