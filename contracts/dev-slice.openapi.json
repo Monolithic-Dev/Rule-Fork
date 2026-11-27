@@ -1,6 +1,73 @@
 {
   "components": {
     "schemas": {
+      "CaseImportRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "csv_text": {
+            "title": "Csv Text",
+            "type": "string"
+          },
+          "field_schema": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Field Schema",
+            "type": "object"
+          }
+        },
+        "required": [
+          "csv_text",
+          "field_schema"
+        ],
+        "title": "CaseImportRequest",
+        "type": "object"
+      },
+      "CaseSetSummaryDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "field_schema_hash": {
+            "title": "Field Schema Hash",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "provenance": {
+            "title": "Provenance",
+            "type": "string"
+          },
+          "row_count": {
+            "title": "Row Count",
+            "type": "integer"
+          },
+          "total_weight": {
+            "title": "Total Weight",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "provenance",
+          "field_schema_hash",
+          "content_hash",
+          "row_count",
+          "total_weight"
+        ],
+        "title": "CaseSetSummaryDTO",
+        "type": "object"
+      },
       "Coverage": {
         "additionalProperties": false,
         "properties": {
@@ -28,6 +95,48 @@
           "truncated"
         ],
         "title": "Coverage",
+        "type": "object"
+      },
+      "DemoSessionResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "csrf_token": {
+            "title": "Csrf Token",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "seeded": {
+            "title": "Seeded",
+            "type": "boolean"
+          },
+          "version_id": {
+            "title": "Version Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_id",
+          "version_id",
+          "seeded",
+          "csrf_token"
+        ],
+        "title": "DemoSessionResponse",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
         "type": "object"
       },
       "Impact": {
@@ -179,6 +288,110 @@
         "title": "RankedQuestion",
         "type": "object"
       },
+      "SourceCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "parent_source_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Source Id"
+          },
+          "redaction_confirmed": {
+            "title": "Redaction Confirmed",
+            "type": "boolean"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "redaction_confirmed"
+        ],
+        "title": "SourceCreateRequest",
+        "type": "object"
+      },
+      "SourceVersionDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "byte_count": {
+            "title": "Byte Count",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "normalized_text": {
+            "title": "Normalized Text",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "sha256",
+          "normalized_text",
+          "byte_count"
+        ],
+        "title": "SourceVersionDTO",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
       "Witness": {
         "additionalProperties": false,
         "properties": {
@@ -229,6 +442,25 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/demo/sessions": {
+      "post": {
+        "description": "Bootstrap an isolated demo session with capability cookie + CSRF token.",
+        "operationId": "create_demo_session_api_v1_demo_sessions_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoSessionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Create Demo Session"
+      }
+    },
     "/api/v1/dev/fixture-preview": {
       "get": {
         "operationId": "fixture_preview_api_v1_dev_fixture_preview_get",
@@ -245,6 +477,127 @@
           }
         },
         "summary": "Fixture Preview"
+      }
+    },
+    "/api/v1/projects": {
+      "get": {
+        "description": "List scoped projects (requires authenticated principal).",
+        "operationId": "list_projects_api_v1_projects_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response List Projects Api V1 Projects Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Projects"
+      }
+    },
+    "/api/v1/projects/{project_id}/cases/import": {
+      "post": {
+        "description": "Validate and import a bounded CSV case set (1 MiB, 1,000 rows).",
+        "operationId": "import_csv_cases_api_v1_projects__project_id__cases_import_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseSetSummaryDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Csv Cases"
+      }
+    },
+    "/api/v1/projects/{project_id}/sources": {
+      "post": {
+        "description": "Validate and normalize policy source text (50 KiB cap, redaction required).",
+        "operationId": "validate_and_create_source_api_v1_projects__project_id__sources_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceVersionDTO"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Validate And Create Source"
       }
     },
     "/health/live": {
