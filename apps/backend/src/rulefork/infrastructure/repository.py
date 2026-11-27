@@ -142,6 +142,33 @@ class MutationRepository:
                 for row in rows
             ]
 
+    def create_version(
+        self, project_id: str, token_digest: str, payload: dict[str, Any]
+    ) -> None:
+        with self.engine.begin() as conn:
+            owner = conn.execute(
+                text("""
+                SELECT p.id FROM projects p JOIN principals x ON x.id = p.owner_id
+                WHERE p.id = :project AND x.token_digest = :token AND p.deleted_at IS NULL
+            """),
+                {"project": project_id, "token": token_digest},
+            ).scalar_one_or_none()
+            if owner is None:
+                raise PersistenceError("PROJECT_NOT_FOUND")
+            conn.execute(
+                text("""
+                INSERT INTO versions
+                (id, project_id, source_version_id, case_set_id, version_hash,
+                 schema_version, evaluator_version, status, field_schema,
+                 constraints, assumption_catalog, active_candidate_keys, candidates)
+                VALUES (:id, :project, :source, :case_set, :hash, 'rf-dsl/1',
+                        'rf-eval/1.0', 'DRAFT', CAST(:fields AS jsonb),
+                        CAST(:constraints AS jsonb), '[]'::jsonb,
+                        CAST(:active AS jsonb), CAST(:candidates AS jsonb))
+            """),
+                payload | {"project": project_id},
+            )
+
     def create_case_set(self, project_id: str, case_set_id: str, imported: Any) -> None:
         with self.engine.begin() as conn:
             owner = conn.execute(

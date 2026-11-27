@@ -108,3 +108,15 @@ def test_persisted_sources_are_read_in_project_scope() -> None:
     sources = client.get(f"/api/v1/projects/{pid}/sources")
     assert sources.status_code == 200
     assert sources.json()[0]["id"] == created.json()["id"]
+
+
+@pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="requires disposable PostgreSQL")
+def test_draft_version_binds_source_snapshot() -> None:
+    client = TestClient(create_app(dev_enabled=False))
+    session = client.post("/api/v1/demo/sessions", headers={"Origin": "http://127.0.0.1:3000"})
+    pid = session.json()["project_id"]
+    headers = {"X-CSRF-Token": session.json()["csrf_token"]}
+    source = client.post(f"/api/v1/projects/{pid}/sources", json={"text": "Policy", "redaction_confirmed": True}, headers=headers).json()
+    version = client.post(f"/api/v1/projects/{pid}/versions", json={"source_version_id": source["id"], "field_schema": {"days": {"type": "int", "min": 0, "max": 30, "nullable": False}}}, headers=headers)
+    assert version.status_code == 201
+    assert version.json()["status"] == "DRAFT"
