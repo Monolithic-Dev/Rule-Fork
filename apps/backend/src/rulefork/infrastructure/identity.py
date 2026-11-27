@@ -47,7 +47,11 @@ def verify_access_token(
         raise AuthError("MALFORMED_TOKEN_HEADER") from exc
 
     alg = header.get("alg")
-    if not isinstance(alg, str) or alg not in allowed_algs:
+    if (
+        not isinstance(alg, str)
+        or alg not in ("RS256", "ES256")
+        or alg not in allowed_algs
+    ):
         raise AuthError("DISALLOWED_ALGORITHM")
 
     if "jku" in header or "x5u" in header:

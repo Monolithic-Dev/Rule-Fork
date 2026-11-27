@@ -64,3 +64,15 @@ def test_demo_csrf_and_origin_validation() -> None:
     assert verify_origin("http://127.0.0.1:3000", "http://127.0.0.1:3000") is True
     assert verify_origin("https://evil.example", "http://127.0.0.1:3000") is False
     assert verify_origin(None, "http://127.0.0.1:3000") is False
+
+
+def test_configuration_cannot_enable_symmetric_token_verification() -> None:
+    token = jwt.encode({"sub": str(uuid.uuid4())}, "x" * 32, algorithm="HS256")
+    with pytest.raises(AuthError, match="DISALLOWED_ALGORITHM"):
+        verify_access_token(
+            token,
+            jwks_url="https://auth.example/jwks",
+            issuer="https://auth.example",
+            audience="rulefork",
+            allowed_algs=("HS256",),
+        )
