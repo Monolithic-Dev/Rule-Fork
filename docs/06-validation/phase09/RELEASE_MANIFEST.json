@@ -1,0 +1,10 @@
+{
+  "schema_version": "rf-release-manifest/1",
+  "git_sha": "3a28e3e43f974192d972c56102a5a079d31ef502",
+  "lock_hashes": {
+    "uv_lock": "d1c2633b890a4fdcc362bb8ff0159c8f7d1b9eff4498f2d99d21e0d85ec003c8"
+  },
+  "openapi_hash": "7f6f2bd28738004774536ec46226cce02f3dad6fb3bd737f5e22894f6ed9b282",
+  "created_at": "2026-11-27T08:35:27Z",
+  "manifest_hash": "9646114c25e51394ee585d1432ea3887f7a00189b6b74394fb28394e0e349071"
+}
