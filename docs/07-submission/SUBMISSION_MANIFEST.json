@@ -1,0 +1,12 @@
+{
+  "release_sha": "93788f6",
+  "challenge_label": "Frontier 1: Applied AI & Agentic Intelligence",
+  "prototype_brief": "RuleFork helps support teams test business policies before deployment to people or AI agents. It converts draft return and entitlement rules into competing, source-linked executable interpretations; finds concrete cases where decisions disagree; measures affected cases; and ranks clarification questions under a review budget. Policy owners resolve ambiguity and approve a versioned decision contract with reproducible regression fixtures. AI proposes interpretations, while deterministic evaluation checks supported rules and evidence. The prototype provides a self-service release workflow with explicit uncertainty and human approval. It does not execute refunds or certify legal compliance.",
+  "technology_stack": "Python 3.12, FastAPI, Pydantic, SQLAlchemy, Alembic, PostgreSQL 18, Next.js, React, TypeScript, Tailwind CSS, Docker Compose, PyJWT, Ruff, Pyright, Pytest, Hypothesis",
+  "repository_url": "https://github.com/Monolithic-Dev/Rule-Fork",
+  "demo_video_url": null,
+  "deployed_url": null,
+  "assets": [],
+  "verification_status": "OFFLINE_COMPLETE_EXTERNAL_BLOCKED",
+  "submission_status": "NOT_SUBMITTED"
+}

@@ -4,6 +4,6 @@
   "author": "RuleFork engineering spike",
   "allowed_usage": "development and deterministic verification only; never holdout evaluation",
   "source_sha256": "8b39c78a0df4416bb7b21a04206ac06ba9b1e796810bef7a8e735682a4fecb98",
-  "schema_sha256": "af6659873cdc50f08ca052d55644b9e70cf2ccfd9e2ebb4732c1f491e97a9a27",
-  "expected_sha256": "074c34cf2a7fcfaa1c305a3cd229c826974eb98854dfcc704cecdae1c94aceb2"
+  "schema_sha256": "e4cf544905f0faf507e2c8fd230b291d1956e5f0a802baae16acb6cb84c46d9c",
+  "expected_sha256": "56084195bd974be974e88a24ad867c3948325870baa44dac6d1696570b05c5f1"
 }
