@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import uuid
-
 from fastapi.testclient import TestClient
 
 from rulefork.api import create_app
@@ -33,12 +31,18 @@ def test_demo_session_and_private_projects_auth() -> None:
 
 def test_source_validation_limits_and_normalization() -> None:
     client = TestClient(create_app(dev_enabled=False))
-    pid = str(uuid.uuid4())
+    session = client.post(
+        "/api/v1/demo/sessions", headers={"Origin": "http://127.0.0.1:3000"}
+    )
+    pid = session.json()["project_id"]
+    csrf = session.json()["csrf_token"]
+    headers = {"X-CSRF-Token": csrf}
 
     # Valid normalized source
     ok = client.post(
         f"/api/v1/projects/{pid}/sources",
         json={"text": "Returns within 14 days.\r\n", "redaction_confirmed": True},
+        headers=headers,
     )
     assert ok.status_code == 201
     assert ok.json()["normalized_text"] == "Returns within 14 days.\n"
@@ -47,6 +51,7 @@ def test_source_validation_limits_and_normalization() -> None:
     no_redact = client.post(
         f"/api/v1/projects/{pid}/sources",
         json={"text": "Returns within 14 days.", "redaction_confirmed": False},
+        headers=headers,
     )
     assert no_redact.status_code == 422
 
@@ -54,8 +59,15 @@ def test_source_validation_limits_and_normalization() -> None:
     oversize = client.post(
         f"/api/v1/projects/{pid}/sources",
         json={"text": "a" * 51_201, "redaction_confirmed": True},
+        headers=headers,
     )
     assert oversize.status_code == 413
+
+    unauthenticated = TestClient(create_app(dev_enabled=False)).post(
+        f"/api/v1/projects/{pid}/sources",
+        json={"text": "x", "redaction_confirmed": True},
+    )
+    assert unauthenticated.status_code == 401
 
 
 def test_synthetic_cases_deterministic() -> None:

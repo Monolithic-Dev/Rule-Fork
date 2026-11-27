@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import uuid
-
 import pytest
 from fastapi.testclient import TestClient
 
@@ -40,13 +38,17 @@ def test_parse_csv_rejects_oversize_and_bad_types_without_leaking_values() -> No
 
 def test_api_v1_csv_import_endpoint() -> None:
     client = TestClient(create_app(dev_enabled=False))
-    pid = str(uuid.uuid4())
+    session = client.post(
+        "/api/v1/demo/sessions", headers={"Origin": "http://127.0.0.1:3000"}
+    )
+    pid = session.json()["project_id"]
     resp = client.post(
         f"/api/v1/projects/{pid}/cases/import",
         json={
             "csv_text": "id,weight,days_since_delivery,is_premium\nr01,4,14,false\n",
             "field_schema": _FIELDS,
         },
+        headers={"X-CSRF-Token": session.json()["csrf_token"]},
     )
     assert resp.status_code == 201
     assert resp.json()["row_count"] == 1
