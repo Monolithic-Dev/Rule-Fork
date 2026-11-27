@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from dataclasses import dataclass
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -10,10 +11,24 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from rulefork.application.imports import ImportValidationError, parse_csv_cases
 from rulefork.application.sources import SourceValidationError, normalize_source
-from rulefork.infrastructure.demo_sessions import issue_demo_credentials, verify_origin
+from rulefork.infrastructure.demo_sessions import (
+    issue_demo_credentials,
+    verify_csrf,
+    verify_origin,
+)
 from rulefork.infrastructure.settings import Settings
 
 router = APIRouter(prefix="/api/v1")
+
+
+@dataclass(frozen=True)
+class _DemoProject:
+    project_id: str
+    token_digest: str
+    csrf_digest: str
+
+
+_demo_projects: dict[str, _DemoProject] = {}
 
 
 class StrictDTO(BaseModel):
@@ -96,6 +111,12 @@ def create_demo_session(request: Request, response: Response) -> DemoSessionResp
         raise _error_response(403, "INVALID_ORIGIN", "Origin not allowed")
 
     creds = issue_demo_credentials()
+    project_id = str(uuid.uuid4())
+    _demo_projects[project_id] = _DemoProject(
+        project_id=project_id,
+        token_digest=creds.token_digest,
+        csrf_digest=creds.csrf_digest,
+    )
     response.headers["Cache-Control"] = "no-store"
     response.set_cookie(
         key="rf_demo_session",
@@ -106,7 +127,7 @@ def create_demo_session(request: Request, response: Response) -> DemoSessionResp
         max_age=7 * 24 * 3600,
     )
     return DemoSessionResponse(
-        project_id=str(uuid.uuid4()),
+        project_id=project_id,
         version_id=str(uuid.uuid4()),
         seeded=True,
         csrf_token=creds.raw_csrf_token,
@@ -119,6 +140,7 @@ def create_demo_session(request: Request, response: Response) -> DemoSessionResp
 def validate_and_create_source(
     project_id: str,
     body: SourceCreateRequest,
+    request: Request,
     response: Response,
 ) -> SourceVersionDTO:
     """Validate and normalize policy source text (50 KiB cap, redaction required)."""
@@ -128,6 +150,8 @@ def validate_and_create_source(
         raise _error_response(
             422, "INVALID_PROJECT_ID", "Invalid project UUID"
         ) from exc
+
+    _require_demo_mutation(project_id, request)
 
     try:
         norm = normalize_source(body.text, redaction_confirmed=body.redaction_confirmed)
@@ -179,6 +203,7 @@ class CaseSetSummaryDTO(StrictDTO):
 def import_csv_cases(
     project_id: str,
     body: CaseImportRequest,
+    request: Request,
     response: Response,
 ) -> CaseSetSummaryDTO:
     """Validate and import a bounded CSV case set (1 MiB, 1,000 rows)."""
@@ -188,6 +213,8 @@ def import_csv_cases(
         raise _error_response(
             422, "INVALID_PROJECT_ID", "Invalid project UUID"
         ) from exc
+
+    _require_demo_mutation(project_id, request)
 
     try:
         imported = parse_csv_cases(body.csv_text.encode("utf-8"), body.field_schema)
@@ -211,3 +238,21 @@ def import_csv_cases(
         row_count=imported.row_count,
         total_weight=imported.total_weight,
     )
+
+
+def _require_demo_mutation(project_id: str, request: Request) -> None:
+    token = request.cookies.get("rf_demo_session")
+    csrf = request.headers.get("x-csrf-token")
+    project = _demo_projects.get(project_id)
+    if project is None or token is None or csrf is None:
+        raise _error_response(
+            401, "AUTH_REQUIRED", "Authenticated demo session required"
+        )
+    from rulefork.infrastructure.demo_sessions import sha256_hex
+
+    if sha256_hex(token) != project.token_digest or not verify_csrf(
+        csrf, project.csrf_digest
+    ):
+        raise _error_response(
+            403, "CSRF_OR_SESSION_INVALID", "Session validation failed"
+        )
