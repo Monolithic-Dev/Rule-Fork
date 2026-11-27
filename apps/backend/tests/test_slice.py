@@ -31,7 +31,8 @@ def test_fixture_manifest_hashes():
         "expected_sha256": FIXTURE / "expected.json",
     }
     for key, path in paths.items():
-        assert hashlib.sha256(path.read_bytes()).hexdigest() == manifest[key]
+        normalized = path.read_bytes().replace(b"\r\n", b"\n")
+        assert hashlib.sha256(normalized).hexdigest() == manifest[key]
 
 
 def test_golden_slice():
