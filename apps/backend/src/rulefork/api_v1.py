@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import uuid
 from dataclasses import dataclass
 from typing import Any
@@ -88,6 +90,23 @@ class CaseSetSummaryDTO(StrictDTO):
     content_hash: str
     row_count: int
     total_weight: int
+
+
+class VersionCreateRequest(StrictDTO):
+    source_version_id: str
+    case_set_id: str | None = None
+    field_schema: dict[str, dict[str, Any]]
+    constraints: list[dict[str, Any]] = Field(default_factory=list)
+    candidates: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class VersionDTO(StrictDTO):
+    id: str
+    project_id: str
+    version_hash: str
+    status: str
+    evaluator_version: str
+    schema_version: str
 
 
 def _error_response(
@@ -306,6 +325,75 @@ def list_case_sets(project_id: str, request: Request) -> list[CaseSetSummaryDTO]
             503, "PERSISTENCE_UNAVAILABLE", "Case sets unavailable", retryable=True
         ) from exc
     return [CaseSetSummaryDTO.model_validate(row) for row in rows]
+
+
+@router.post(
+    "/projects/{project_id}/versions", status_code=201, response_model=VersionDTO
+)
+def create_draft_version(
+    project_id: str, body: VersionCreateRequest, request: Request
+) -> VersionDTO:
+    try:
+        uuid.UUID(project_id)
+        uuid.UUID(body.source_version_id)
+        if body.case_set_id:
+            uuid.UUID(body.case_set_id)
+    except ValueError as exc:
+        raise _error_response(
+            422, "INVALID_VERSION_REFERENCE", "Invalid version reference"
+        ) from exc
+    _require_demo_mutation(project_id, request)
+    repository = configured_repository()
+    if repository is None:
+        raise _error_response(
+            503,
+            "PERSISTENCE_UNAVAILABLE",
+            "Version persistence required",
+            retryable=True,
+        )
+    version_id = str(uuid.uuid4())
+    canonical = {
+        "project_id": project_id,
+        "source_version_id": body.source_version_id,
+        "case_set_id": body.case_set_id,
+        "field_schema": body.field_schema,
+        "constraints": body.constraints,
+        "candidates": body.candidates,
+    }
+    version_hash = hashlib.sha256(
+        json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+    from rulefork.infrastructure.demo_sessions import sha256_hex
+
+    try:
+        repository.create_version(
+            project_id,
+            sha256_hex(request.cookies["rf_demo_session"]),
+            {
+                "id": version_id,
+                "source": body.source_version_id,
+                "case_set": body.case_set_id,
+                "hash": version_hash,
+                "fields": json.dumps(body.field_schema),
+                "constraints": json.dumps(body.constraints),
+                "active": "[]",
+                "candidates": json.dumps(body.candidates),
+            },
+        )
+    except PersistenceError as exc:
+        raise _error_response(404, exc.args[0], "Project or source not found") from exc
+    except Exception as exc:
+        raise _error_response(
+            503, "PERSISTENCE_UNAVAILABLE", "Version unavailable", retryable=True
+        ) from exc
+    return VersionDTO(
+        id=version_id,
+        project_id=project_id,
+        version_hash=version_hash,
+        status="DRAFT",
+        evaluator_version="rf-eval/1.0",
+        schema_version="rf-dsl/1",
+    )
 
 
 @router.post(
