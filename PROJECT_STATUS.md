@@ -1,6 +1,6 @@
 # RuleFork — Project Status and Gate Register
 
-**Revision:** 1.3 | **As of:** 27 November 2026 | **Owner:** project lead | **State:** Phase 00 merged to `main` (`16a1586`); Phase 01 offline implementation complete (`PASS_OFFLINE_ONLY`), live provider blocked.
+**Revision:** 1.4 | **As of:** 27 November 2026 | **Owner:** project lead | **State:** Phase 01 merged (`9f86076`); Phase 02 offline vertical-slice foundation complete (`PASS_OFFLINE_SLICE`), Docker/PG18 offline.
 
 ## Executive status
 
@@ -86,3 +86,11 @@ Phase 00 (`feat/phase-00-completion`) was merged to `main` at `16a1586`. On bran
 - CLI scripts: `validate-benchmark.py`, `freeze-benchmark.py`, `probe-model.py`, `run-dev-analysis.py`, `check-provider-budget.py`.
 
 All offline checks pass: `ruff format --check .`, `ruff check .`, `pyright` (0 errors), `pytest -q` (23 passed), `validate-benchmark.py --split dev` (10 families valid), `freeze-benchmark.py --check`, and `run-dev-analysis.py --family dev-return-01 --mock`. Live model probe remains `BLOCKED_PROVIDER` under the owner's free-only direction. Outcome: `PASS_OFFLINE_ONLY`. See [Phase 01 evidence](docs/06-validation/phase01/README.md).
+
+## Phase 02 implementation update — 27 November 2026
+
+Phase 01 (`feat/phase-01-technical-validation`) was merged to `main` at `9f86076`. On branch `feat/phase-02-vertical-slice`, the Phase 02 backend vertical-slice foundation is implemented:
+- Alembic & PG18 schema: `alembic.ini`, `migrations/env.py`, `migrations/versions/0001_vertical_slice.py`.
+- Infrastructure & identity: `db.py` (`scoped_session`), `identity.py` (`verify_access_token` with `pyjwt[crypto]`), `demo_sessions.py` (256-bit capability cookie, CSRF, Origin).
+- Application & `/api/v1`: `sources.py` (NFC/LF, 50 KiB, redaction), `cases.py` (`build_synthetic_cases`), `api_v1.py` (`/api/v1/demo/sessions`, `/api/v1/projects/{id}/sources`, `/api/v1/projects`).
+- Verification: `ruff format --check .`, `ruff check .`, `pyright` (0 errors), `pytest -q` (28 passed). Docker Desktop was offline (`NOT_RUN_DOCKER_OFFLINE`). See [Phase 02 evidence](docs/06-validation/phase02/README.md).

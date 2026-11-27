@@ -5,6 +5,7 @@ import os
 from fastapi import FastAPI, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict
 
+from rulefork.api_v1 import router as v1_router
 from rulefork.core import VerificationMismatch
 from rulefork.slice_runner import run_slice
 
@@ -61,6 +62,7 @@ class Preview(StrictModel):
 
 def create_app(*, dev_enabled: bool | None = None) -> FastAPI:
     app = FastAPI(title="RuleFork local fixture API", version="0.0.1")
+    app.include_router(v1_router)
     enabled = (
         (os.getenv("RULEFORK_DEV_SLICE_ENABLED") == "true")
         if dev_enabled is None

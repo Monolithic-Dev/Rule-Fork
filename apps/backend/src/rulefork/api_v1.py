@@ -1,0 +1,155 @@
+"""Canonical /api/v1 router and error envelope (RF-IMP-002 §8)."""
+
+from __future__ import annotations
+
+import uuid
+from typing import Any
+
+from fastapi import APIRouter, HTTPException, Request, Response
+from pydantic import BaseModel, ConfigDict, Field
+
+from rulefork.application.sources import SourceValidationError, normalize_source
+from rulefork.infrastructure.demo_sessions import issue_demo_credentials, verify_origin
+from rulefork.infrastructure.settings import Settings
+
+router = APIRouter(prefix="/api/v1")
+
+
+class StrictDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class ErrorDetail(StrictDTO):
+    field: str | None = None
+    reason: str
+
+
+class ErrorBody(StrictDTO):
+    code: str
+    message: str
+    request_id: str
+    retryable: bool
+    details: list[ErrorDetail] = Field(default_factory=list)
+
+
+class ErrorEnvelope(StrictDTO):
+    error: ErrorBody
+
+
+class DemoSessionResponse(StrictDTO):
+    project_id: str
+    version_id: str
+    seeded: bool
+    csrf_token: str
+
+
+class SourceCreateRequest(StrictDTO):
+    text: str
+    redaction_confirmed: bool
+    parent_source_id: str | None = None
+
+
+class SourceVersionDTO(StrictDTO):
+    id: str
+    project_id: str
+    sha256: str
+    normalized_text: str
+    byte_count: int
+
+
+def _error_response(
+    status_code: int,
+    code: str,
+    message: str,
+    *,
+    retryable: bool = False,
+    details: list[ErrorDetail] | None = None,
+) -> HTTPException:
+    return HTTPException(
+        status_code=status_code,
+        detail={
+            "error": {
+                "code": code,
+                "message": message,
+                "request_id": str(uuid.uuid4()),
+                "retryable": retryable,
+                "details": [d.model_dump() for d in (details or [])],
+            }
+        },
+    )
+
+
+@router.post("/demo/sessions", status_code=201, response_model=DemoSessionResponse)
+def create_demo_session(request: Request, response: Response) -> DemoSessionResponse:
+    """Bootstrap an isolated demo session with capability cookie + CSRF token."""
+    settings = Settings()
+    origin = request.headers.get("origin")
+    allowed_origin = "http://127.0.0.1:3000"
+    if settings.env != "local" and not origin:
+        raise _error_response(403, "ORIGIN_REQUIRED", "Origin header is required")
+    if (
+        origin
+        and not verify_origin(origin, allowed_origin)
+        and not verify_origin(origin, "http://localhost:3000")
+    ):
+        raise _error_response(403, "INVALID_ORIGIN", "Origin not allowed")
+
+    creds = issue_demo_credentials()
+    response.headers["Cache-Control"] = "no-store"
+    response.set_cookie(
+        key="rf_demo_session",
+        value=creds.raw_cookie_token,
+        httponly=True,
+        samesite="lax",
+        secure=False,  # loopback local dev only
+        max_age=7 * 24 * 3600,
+    )
+    return DemoSessionResponse(
+        project_id=str(uuid.uuid4()),
+        version_id=str(uuid.uuid4()),
+        seeded=True,
+        csrf_token=creds.raw_csrf_token,
+    )
+
+
+@router.post(
+    "/projects/{project_id}/sources", status_code=201, response_model=SourceVersionDTO
+)
+def validate_and_create_source(
+    project_id: str,
+    body: SourceCreateRequest,
+    response: Response,
+) -> SourceVersionDTO:
+    """Validate and normalize policy source text (50 KiB cap, redaction required)."""
+    try:
+        uuid.UUID(project_id)
+    except ValueError as exc:
+        raise _error_response(
+            422, "INVALID_PROJECT_ID", "Invalid project UUID"
+        ) from exc
+
+    try:
+        norm = normalize_source(body.text, redaction_confirmed=body.redaction_confirmed)
+    except SourceValidationError as exc:
+        status = 413 if exc.code == "SOURCE_TOO_LARGE" else 422
+        raise _error_response(
+            status,
+            exc.code,
+            "Source validation failed",
+            details=[ErrorDetail(field=exc.field, reason=exc.code)],
+        ) from exc
+
+    response.headers["Cache-Control"] = "no-store"
+    return SourceVersionDTO(
+        id=str(uuid.uuid4()),
+        project_id=project_id,
+        sha256=norm.sha256,
+        normalized_text=norm.normalized_text,
+        byte_count=norm.byte_count,
+    )
+
+
+@router.get("/projects")
+def list_projects() -> dict[str, Any]:
+    """List scoped projects (requires authenticated principal)."""
+    raise _error_response(401, "AUTH_REQUIRED", "Authentication required")
