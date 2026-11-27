@@ -1,0 +1,23 @@
+{
+  "fields": {
+    "transit_damaged": {
+      "type": "bool",
+      "nullable": false
+    },
+    "defective_at_purchase": {
+      "type": "bool",
+      "nullable": false
+    },
+    "days_since_delivery": {
+      "type": "int",
+      "unit": "day",
+      "min": 0,
+      "max": 60,
+      "nullable": false
+    },
+    "item_opened": {
+      "type": "bool",
+      "nullable": false
+    }
+  }
+}

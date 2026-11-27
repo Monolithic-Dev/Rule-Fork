@@ -1,0 +1,22 @@
+{
+  "fields": {
+    "order_value_minor": {
+      "type": "int",
+      "unit": "minor_unit",
+      "min": 0,
+      "max": 1000000,
+      "nullable": false
+    },
+    "is_business_account": {
+      "type": "bool",
+      "nullable": false
+    },
+    "monthly_spend_minor": {
+      "type": "int",
+      "unit": "minor_unit",
+      "min": 0,
+      "max": 1000000,
+      "nullable": true
+    }
+  }
+}

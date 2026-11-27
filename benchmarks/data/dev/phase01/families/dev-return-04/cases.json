@@ -1,0 +1,7 @@
+[
+  {"id": "r01", "weight": 2, "facts": {"days_since_delivery": 3, "item_opened": false, "category": "clothing"}},
+  {"id": "r02", "weight": 2, "facts": {"days_since_delivery": 3, "item_opened": true, "category": "clothing"}},
+  {"id": "r03", "weight": 2, "facts": {"days_since_delivery": 10, "item_opened": false, "category": "clothing"}},
+  {"id": "r04", "weight": 2, "facts": {"days_since_delivery": 3, "item_opened": false, "category": "electronics"}},
+  {"id": "r05", "weight": 1, "facts": {"days_since_delivery": 3, "item_opened": false, "category": "software"}}
+]

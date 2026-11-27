@@ -1,0 +1,21 @@
+{
+  "fields": {
+    "days_since_delivery": {
+      "type": "int",
+      "unit": "day",
+      "min": 0,
+      "max": 90,
+      "nullable": false
+    },
+    "tier_at_purchase": {
+      "type": "enum",
+      "values": ["standard", "gold", "platinum"],
+      "nullable": false
+    },
+    "current_tier": {
+      "type": "enum",
+      "values": ["standard", "gold", "platinum"],
+      "nullable": false
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "schema_version": "rf-gold/1",
+  "family_id": "dev-return-02",
+  "annotation_method": "independently_authored_before_model",
+  "clear_control": false,
+  "classes": [
+    {
+      "id": "g_delivery_anchor",
+      "description": "Window counted from delivery date only",
+      "expected": {
+        "r01": "ALLOW",
+        "r02": "ALLOW",
+        "r03": "DENY",
+        "r04": "ALLOW"
+      }
+    },
+    {
+      "id": "g_later_anchor",
+      "description": "Window from later of delivery or activation",
+      "expected": {
+        "r01": "ALLOW",
+        "r02": "DENY",
+        "r03": "DENY",
+        "r04": "UNKNOWN"
+      }
+    }
+  ],
+  "questions": [
+    {
+      "id": "g_anchor_q",
+      "effort": 1,
+      "options": [
+        {"id": "delivery", "class_ids": ["g_delivery_anchor"]},
+        {"id": "activation", "class_ids": ["g_later_anchor"]}
+      ]
+    }
+  ],
+  "unsupported_clause_notes": ["Null activation interpretation unresolved"],
+  "limitations": ["Fictional policy; two plausible anchor interpretations"]
+}

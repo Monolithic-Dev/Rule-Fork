@@ -1,0 +1,7 @@
+[
+  {"id": "r01", "weight": 2, "facts": {"days_since_delivery": 10, "is_premium_member": true, "item_opened": true}},
+  {"id": "r02", "weight": 2, "facts": {"days_since_delivery": 10, "is_premium_member": false, "item_opened": false}},
+  {"id": "r03", "weight": 2, "facts": {"days_since_delivery": 20, "is_premium_member": false, "item_opened": true}},
+  {"id": "r04", "weight": 2, "facts": {"days_since_delivery": 40, "is_premium_member": true, "item_opened": true}},
+  {"id": "r05", "weight": 1, "facts": {"days_since_delivery": 20, "is_premium_member": true, "item_opened": false}}
+]

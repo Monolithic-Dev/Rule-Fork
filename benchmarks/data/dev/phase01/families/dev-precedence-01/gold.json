@@ -1,0 +1,42 @@
+{
+  "schema_version": "rf-gold/1",
+  "family_id": "dev-precedence-01",
+  "annotation_method": "independently_authored_before_model",
+  "clear_control": false,
+  "classes": [
+    {
+      "id": "g_premium_overrides",
+      "description": "Premium membership takes precedence over all other conditions within 60 days",
+      "expected": {
+        "r01": "ALLOW",
+        "r02": "ALLOW",
+        "r03": "DENY",
+        "r04": "ALLOW",
+        "r05": "ALLOW"
+      }
+    },
+    {
+      "id": "g_conditions_additive",
+      "description": "All conditions apply independently; premium does not override opened-item restriction",
+      "expected": {
+        "r01": "ALLOW",
+        "r02": "ALLOW",
+        "r03": "DENY",
+        "r04": "DENY",
+        "r05": "ALLOW"
+      }
+    }
+  ],
+  "questions": [
+    {
+      "id": "g_precedence_q",
+      "effort": 1,
+      "options": [
+        {"id": "premium_overrides", "class_ids": ["g_premium_overrides"]},
+        {"id": "conditions_additive", "class_ids": ["g_conditions_additive"]}
+      ]
+    }
+  ],
+  "unsupported_clause_notes": [],
+  "limitations": ["Fictional policy; two plausible precedence interpretations"]
+}

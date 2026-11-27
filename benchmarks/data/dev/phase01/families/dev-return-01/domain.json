@@ -1,0 +1,11 @@
+{
+  "fields": {
+    "days_since_delivery": {
+      "type": "int",
+      "unit": "day",
+      "min": 0,
+      "max": 60,
+      "nullable": false
+    }
+  }
+}

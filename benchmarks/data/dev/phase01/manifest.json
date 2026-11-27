@@ -1,0 +1,80 @@
+{
+  "schema_version": "rf-bench-manifest/1",
+  "dataset_version": "rf-policybench-v1-dev",
+  "description": "RF-PolicyBench v1 development split — 10 synthetic fictional policy families. Independently authored before any model output. No real customer data. Single author (solo); no inter-annotator agreement claimed.",
+  "created_at": "2026-11-26T17:30:00Z",
+  "author": "RuleFork engineering (solo)",
+  "annotation_method": "independently_authored_before_model",
+  "license_status": "PENDING_OWNER_APPROVAL",
+  "provenance": "original_synthetic",
+  "split": "dev",
+  "limitations": [
+    "All families are fictional — not real merchant policies",
+    "Single author; no independent annotator agreement",
+    "Boolean ALLOW/DENY/UNKNOWN domain only; no monetary amounts modelled",
+    "Heldout split families are managed separately and not referenced here",
+    "No real customer accuracy claim"
+  ],
+  "families": {
+    "dev-return-01": {
+      "split": "dev",
+      "category": "return_window",
+      "clear_control": true,
+      "tags": ["clear", "14_day", "delivery_anchor"]
+    },
+    "dev-return-02": {
+      "split": "dev",
+      "category": "return_window",
+      "clear_control": false,
+      "tags": ["ambiguous", "anchor", "null_activation"]
+    },
+    "dev-return-03": {
+      "split": "dev",
+      "category": "return_window",
+      "clear_control": true,
+      "tags": ["clear", "tiered", "premium"]
+    },
+    "dev-return-04": {
+      "split": "dev",
+      "category": "return_window",
+      "clear_control": true,
+      "tags": ["clear", "exclusion", "multi_condition"]
+    },
+    "dev-precedence-01": {
+      "split": "dev",
+      "category": "precedence",
+      "clear_control": false,
+      "tags": ["ambiguous", "premium_override", "conflicting_rules"]
+    },
+    "dev-precedence-02": {
+      "split": "dev",
+      "category": "precedence",
+      "clear_control": true,
+      "tags": ["clear", "tier_at_purchase", "explicit"]
+    },
+    "dev-precedence-03": {
+      "split": "dev",
+      "category": "precedence",
+      "clear_control": true,
+      "tags": ["clear", "explicit_ordering", "conflict_resolution"]
+    },
+    "dev-entitlement-01": {
+      "split": "dev",
+      "category": "entitlement",
+      "clear_control": true,
+      "tags": ["clear", "tiered_discount", "no_stack"]
+    },
+    "dev-entitlement-02": {
+      "split": "dev",
+      "category": "entitlement",
+      "clear_control": true,
+      "tags": ["clear", "free_shipping", "minor_unit", "unknown_null"]
+    },
+    "dev-entitlement-03": {
+      "split": "dev",
+      "category": "entitlement",
+      "clear_control": true,
+      "tags": ["clear", "tiered_rewards", "compound_condition"]
+    }
+  }
+}

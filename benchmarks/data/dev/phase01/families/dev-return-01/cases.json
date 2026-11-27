@@ -1,0 +1,6 @@
+[
+  {"id": "r01", "weight": 2, "facts": {"days_since_delivery": 10}},
+  {"id": "r02", "weight": 2, "facts": {"days_since_delivery": 14}},
+  {"id": "r03", "weight": 2, "facts": {"days_since_delivery": 15}},
+  {"id": "r04", "weight": 2, "facts": {"days_since_delivery": 20}}
+]

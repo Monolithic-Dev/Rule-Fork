@@ -1,0 +1,7 @@
+[
+  {"id": "r01", "weight": 2, "facts": {"days_since_delivery": 15, "tier_at_purchase": "standard", "current_tier": "standard"}},
+  {"id": "r02", "weight": 2, "facts": {"days_since_delivery": 25, "tier_at_purchase": "standard", "current_tier": "standard"}},
+  {"id": "r03", "weight": 2, "facts": {"days_since_delivery": 25, "tier_at_purchase": "gold", "current_tier": "gold"}},
+  {"id": "r04", "weight": 2, "facts": {"days_since_delivery": 25, "tier_at_purchase": "standard", "current_tier": "gold"}},
+  {"id": "r05", "weight": 1, "facts": {"days_since_delivery": 25, "tier_at_purchase": "gold", "current_tier": "standard"}}
+]

@@ -1,0 +1,22 @@
+{
+  "schema_version": "rf-gold/1",
+  "family_id": "dev-entitlement-02",
+  "annotation_method": "independently_authored_before_model",
+  "clear_control": true,
+  "classes": [
+    {
+      "id": "g_free_shipping",
+      "description": "Free shipping: order>=50000 OR business OR monthly_spend>=200000",
+      "expected": {
+        "r01": "ALLOW",
+        "r02": "DENY",
+        "r03": "ALLOW",
+        "r04": "ALLOW",
+        "r05": "UNKNOWN"
+      }
+    }
+  ],
+  "questions": [],
+  "unsupported_clause_notes": ["Calendar-month eligibility timing not representable in static domain"],
+  "limitations": ["Fictional policy; minor_unit = cents; null monthly spend unresolved"]
+}

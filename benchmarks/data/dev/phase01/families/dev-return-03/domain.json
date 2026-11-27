@@ -1,0 +1,15 @@
+{
+  "fields": {
+    "days_since_delivery": {
+      "type": "int",
+      "unit": "day",
+      "min": 0,
+      "max": 90,
+      "nullable": false
+    },
+    "is_premium_member": {
+      "type": "bool",
+      "nullable": false
+    }
+  }
+}
