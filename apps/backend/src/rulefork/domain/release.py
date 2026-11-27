@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import zipfile
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any
 
@@ -77,7 +78,7 @@ def freeze_fixtures(
         fixtures.append(
             ReleaseFixture(
                 case_id=case["id"],
-                facts=case["facts"],
+                facts=deepcopy(case["facts"]),
                 expected_outcome=primary,
                 provenance=provenance,
             )

@@ -59,6 +59,14 @@ def test_approval_blockers_enforce_all_invariants() -> None:
     assert ok == []
 
 
+def test_frozen_fixture_does_not_alias_input_cases() -> None:
+    cases = [{"id": "r01", "weight": 1, "facts": {"days_since_delivery": 14}}]
+    fixtures = freeze_fixtures(_sample_candidate(), cases)
+    cases[0]["facts"]["days_since_delivery"] = 99
+    assert fixtures[0].facts == {"days_since_delivery": 14}
+    assert fixtures[0].expected_outcome == "ALLOW"
+
+
 def test_freeze_fixtures_and_zip_export(tmp_path: Path) -> None:
     cand = _sample_candidate()
     cases = [
