@@ -1,50 +1,67 @@
 # RuleFork — Decision Release Lab
 
-**Version:** general design baseline 1.1 plus partial Phase 00 implementation | **Date:** 26 November 2026 | **Status:** local synthetic prototype; Phase 00 gate open.
+RuleFork tests the consequences of ambiguous business policy before a rule is released. It combines source-linked proposals, a bounded typed decision language, deterministic replay, an independent witness evaluator, weighted impact analysis, clarification planning, approval controls, and portable release evidence.
 
-RuleFork helps customer-support and commerce teams test the consequences of ambiguous business policies before release. A model proposes source-linked interpretations; a deterministic evaluator discovers conflicting outcomes; a planner ranks clarification questions by worst-case weighted decision-disagreement reduction; an authorized owner resolves and approves an exact version. The output is a portable decision contract and reproducible tests, not a live refund, legal certification or production decision service.
+It is designed for support and commerce teams that need to answer: “Which interpretation changes real decisions, which question reduces the risk most, and what exactly did we approve?” RuleFork produces a reviewable decision contract and reproducible fixtures. It does not issue refunds, certify legal compliance, or make autonomous production decisions.
 
-## Documentation index and authority
+![CI](https://img.shields.io/github/actions/workflow/status/Monolithic-Dev/Rule-Fork/verify.yml?branch=main&label=CI) ![License](https://img.shields.io/github/license/Monolithic-Dev/Rule-Fork) ![Status](https://img.shields.io/badge/status-offline--verified%20prototype-yellow)
 
-| Document | Canonical responsibility |
+## Technology
+
+The icons below link to the corresponding TechIcons pages. TechIcons documents the icon source and provides SVG/PNG downloads; the direct SVG assets are hosted by IcePanel’s Devicon mirror.
+
+| Layer | Stack |
 |---|---|
-| [Approved idea](docs/04-product/FINAL_IDEA_SPECIFICATION.md) | Product origin and approved direction |
-| [01 Product requirements](docs/04-product/01_PRODUCT_REQUIREMENTS.md) | Scope, F/N requirements, priorities, release gates |
-| [02 Technical architecture](docs/04-product/02_TECHNICAL_ARCHITECTURE.md) | TRD, HLD, LLD, interfaces, persistence, ADRs |
-| [03 Intelligence and evaluation](docs/04-product/03_INTELLIGENCE_AND_EVALUATION.md) | DSL, evaluator, question planner, datasets, metrics |
-| [04 Engineering, security and operations](docs/04-product/04_ENGINEERING_SECURITY_OPERATIONS.md) | Git, controls, test cases, CI, runbooks |
-| [05 Product experience and delivery](docs/04-product/05_PRODUCT_EXPERIENCE_DELIVERY.md) | UX, delivery, submission and directive audit |
-| [CLAUDE.md](CLAUDE.md) | Engineering-agent operating rules |
-| [PROJECT_STATUS.md](PROJECT_STATUS.md) | Current evidence, blockers and gate status |
-| [Competition strategy](docs/00-competition/COMPETITION_AND_WINNING_STRATEGY.md) | Historical competition source of truth |
-| [Industry research](docs/01-research/INDUSTRY_AND_OPPORTUNITY_RESEARCH.md) | Historical research inputs |
-| [Competitive intelligence and decision](docs/03-validation/COMPETITIVE_INTELLIGENCE_AND_DECISION.md) | Final comparison and prior-art limits |
-| [Proposal schema](contracts/rf-proposal.schema.json) / [example](contracts/rf-proposal.example.json) | Extracted structural JSON contracts; semantics in document 03 |
+| Web | [![Next.js](https://icon.icepanel.io/Technology/svg/Next.js.svg)](https://techicons.dev/icons/nextjs) [![React](https://icon.icepanel.io/Technology/svg/React.svg)](https://techicons.dev/icons/react) [![TypeScript](https://icon.icepanel.io/Technology/svg/TypeScript.svg)](https://techicons.dev/icons/typescript) [![Tailwind CSS](https://icon.icepanel.io/Technology/svg/Tailwind-CSS.svg)](https://techicons.dev/icons/tailwindcss) |
+| API and reasoning | [![Python](https://icon.icepanel.io/Technology/svg/Python.svg)](https://techicons.dev/icons/python) [![FastAPI](https://icon.icepanel.io/Technology/svg/FastAPI.svg)](https://techicons.dev/icons/fastapi) [![SQLAlchemy](https://icon.icepanel.io/Technology/svg/SQLAlchemy.svg)](https://techicons.dev/icons/sqlalchemy) |
+| Data and delivery | [![PostgreSQL](https://icon.icepanel.io/Technology/svg/PostgresSQL.svg)](https://techicons.dev/icons/postgresql) [![Docker](https://icon.icepanel.io/Technology/svg/Docker.svg)](https://techicons.dev/icons/docker) [![GitHub Actions](https://icon.icepanel.io/Technology/svg/GitHub-Actions.svg)](https://techicons.dev/icons/githubactions) |
 
-Historical reports retain original dates and conclusions. Later selection supersedes their provisional rankings. The five principal documents govern detailed design; significant conflicts require explicit owner decision and updated ADR. Do not silently implement a deviation. The documentation audit is in document 05 Appendix A.
+## How it works
 
-## Repository and execution status
+```text
+Policy source + typed cases → immutable draft version
+          → proposal validation → bounded replay
+          → independent witness verification → weighted impact
+          → exact clarification ranking → human approval
+          → rulefork-release/v1 artifact and reproducible fixtures
+```
 
-This repository contains a partial Phase 00 reasoning spike, with no executable quickstart yet. No public URL, model credentials, lockfiles, database migrations, CI workflows or benchmark results are supplied. Do not claim features have shipped. Keep private data and credentials out of Git. A standalone JSON schema and example are supplied for contract design.
+The model proposes interpretations only. The deterministic evaluator is the source of outcome data, and a separate reference interpreter checks every displayed witness. Unknown values remain unknown; incomplete search is reported as incomplete; approval requires an exact active candidate and acknowledged scope.
 
-## Competition target
+## Current implementation status
 
-BUILD 2036, Applied AI & Agentic Intelligence. Submission date 30 November 2026; exact cutoff, eligibility, team size and reuse conditions remain to be checked. Official judging weights unavailable. Finalist dates 14–15 December, Indore. Public repo, demo video and deck mapped in document 05; verify the actual portal before submitting. Official [TiE event](https://tieglobalsummit.org/hackathon/).
+Phases 00–10 contain working offline slices and focused verification. The current repository state is an offline verified prototype, not a production deployment.
 
-## Current implementation
+Implemented and verified:
 
-Phase 00 has a local synthetic reasoning preview in `apps/backend` and `apps/web`. It is not a product release. The backend validates the supplied proposal, evaluates six synthetic cases, checks the two disagreement witnesses with a separate interpreter, and ranks one closed clarification question. It does not call a model or accept user policy input.
+- bounded typed rule evaluation, reference evaluation, witness search, impact buckets, and exact question ranking;
+- PostgreSQL 18 migrations and scoped demo sessions with CSRF and origin checks;
+- persisted demo principals/projects, source versions, imported case sets/cases, project reads, and draft version snapshots when `DATABASE_URL` is configured;
+- deterministic release comparison, approval blockers, fixture freezing, ZIP export, quotas, circuit breaking, deletion ledger, safe logging, reproducibility manifests, benchmark tooling, and submission validation;
+- locked Python and pnpm dependencies, Docker images, OpenAPI snapshot checks, GitHub Actions, Gitleaks, and Trivy checks.
 
-Local Windows PowerShell quickstart (Python 3.12, uv, Node 24, pnpm 11 required):
+Known limits are deliberate and recorded in [PROJECT_STATUS.md](PROJECT_STATUS.md): live provider evaluation is blocked by the free-only direction, heldout benchmark data is not authored, and public deployment/submission has not occurred. Phase acceptance is evidence-based; an implementation document alone does not mark a phase complete.
+
+## Quick start
+
+### Prerequisites
+
+- Python 3.12 and [uv](https://docs.astral.sh/uv/).
+- Node.js 24.x and pnpm 11.3.0.
+- Docker Desktop with the Linux engine for PostgreSQL and Compose checks.
+
+### Local synthetic preview
+
+Start the API:
 
 ```powershell
 cd apps/backend
 uv sync --locked
-$env:RULEFORK_DEV_SLICE_ENABLED='true'
+$env:RULEFORK_DEV_SLICE_ENABLED = 'true'
 uv run uvicorn rulefork.api:app --host 127.0.0.1 --port 8000
 ```
 
-In a second terminal:
+In a second terminal, start the web app:
 
 ```powershell
 cd apps/web
@@ -52,4 +69,79 @@ pnpm install --frozen-lockfile
 pnpm dev --hostname 127.0.0.1 --port 3000
 ```
 
-Open `http://127.0.0.1:3000`. The backend route is absent unless the flag is set. Both services bind to loopback. Run `scripts/verify-phase00.ps1` for checks; see [measured evidence](docs/06-validation/phase00/README.md) for current pass and blocked gates. The design documentation above remains the product contract.
+Open <http://127.0.0.1:3000>. The local preview uses synthetic fixtures and is disabled unless `RULEFORK_DEV_SLICE_ENABLED=true`.
+
+### PostgreSQL-backed local stack
+
+```powershell
+docker compose -f infra/compose.yaml up -d db
+$env:DATABASE_URL = 'postgresql+psycopg://rulefork:local_only@127.0.0.1:55432/rulefork'
+$env:MIGRATION_DATABASE_URL = $env:DATABASE_URL
+cd apps/backend
+uv run alembic upgrade head
+uv run uvicorn rulefork.api:app --host 127.0.0.1 --port 8000
+```
+
+The database is bound to loopback on port `55432`. Use a local secret override for `RULEFORK_LOCAL_DB_PASSWORD`; never commit credentials.
+
+## Verification
+
+Backend checks:
+
+```powershell
+cd apps/backend
+uv run ruff format --check .
+uv run ruff check .
+uv run pyright
+uv run pytest -q
+```
+
+Web checks:
+
+```powershell
+cd apps/web
+pnpm install --frozen-lockfile
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+Repository checks include `scripts/validate-benchmark.py --split dev`, `scripts/freeze-benchmark.py --check`, `scripts/release-manifest.py --verify`, and `scripts/validate-submission.py --manifest docs/07-submission/SUBMISSION_MANIFEST.json --mode draft`. Run the disposable PostgreSQL smoke and migrations only against the local database described above.
+
+## Repository map
+
+```text
+apps/backend/src/rulefork/   FastAPI, domain, application, infrastructure
+apps/backend/tests/          unit, property, integration, security, benchmark
+apps/web/                     Next.js interface and browser tests
+contracts/                    JSON Schema and generated OpenAPI snapshots
+benchmarks/                   synthetic dev data and offline evaluation tools
+docs/04-product/              approved product, architecture, intelligence, security, UX
+docs/06-validation/           phase evidence and known blockers
+infra/                        Docker Compose and container configuration
+scripts/                      verification, benchmark, release, and submission commands
+```
+
+## Security and privacy
+
+Keep secrets in environment variables or an approved secret store. Do not commit provider keys, policy or case data, raw model responses, hidden reasoning, or credentials. Provider payloads exclude case facts and weights. Demo mutations require a capability cookie, CSRF token, and allowed origin. Production configuration rejects demo bypasses and debug mode. See [SECURITY.md](SECURITY.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Documentation and contribution
+
+Start with [PROJECT_STATUS.md](PROJECT_STATUS.md), [CLAUDE.md](CLAUDE.md), and the [approved idea specification](docs/04-product/FINAL_IDEA_SPECIFICATION.md). The five canonical design documents define requirements and architecture. Phase specifications are execution contracts, not proof of implementation.
+
+Use a focused branch and Conventional Commit, preserve generated contracts, run the relevant checks, and open a PR with actual evidence, limitations, rollback notes, and acceptance IDs. Do not claim a benchmark, deployment, provider call, or production readiness without recorded execution evidence. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License and attribution
+
+See [LICENSE](LICENSE). Technology icon links use TechIcons pages and their documented Devicon-derived assets. Product, benchmark, and competition claims remain subject to the source documents and the evidence ledger.
+
+## Links
+
+- [Current status and gate register](PROJECT_STATUS.md)
+- [Approved product specification](docs/04-product/FINAL_IDEA_SPECIFICATION.md)
+- [Phase validation evidence](docs/06-validation/)
+- [Security policy](SECURITY.md)
+- [Contribution guide](CONTRIBUTING.md)
+- [TechIcons](https://techicons.dev/)
