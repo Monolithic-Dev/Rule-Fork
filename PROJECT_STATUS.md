@@ -1,6 +1,6 @@
 # RuleFork — Project Status and Gate Register
 
-**Revision:** 1.5 | **As of:** 27 November 2026 | **Owner:** project lead | **State:** Phase 02 merged (`b5946c5`); Phase 03 offline core domain & CSV import complete (`PASS_OFFLINE_SLICE`).
+**Revision:** 1.6 | **As of:** 27 November 2026 | **Owner:** project lead | **State:** Phase 03 merged (`d57c5a4`); Phase 04 offline release/approval/export domain complete (`PASS_OFFLINE_SLICE`).
 
 ## Executive status
 
@@ -101,3 +101,10 @@ Phase 02 (`feat/phase-02-vertical-slice`) was merged to `main` at `b5946c5`. On 
 - Migration `0002_core_domain_data.py`: `approvals` and `comparisons` tables.
 - Bounded CSV import (`application/imports.py` + `POST /api/v1/projects/{id}/cases/import`): 1 MiB / 1,000-row caps, strict typed parsing, no raw cell value leaks in errors.
 - Verification: `ruff format --check .`, `ruff check .`, `pyright` (0 errors), `pytest -q` (31 passed). See [Phase 03 evidence](docs/06-validation/phase03/README.md).
+
+## Phase 04 implementation update — 27 November 2026
+
+Phase 03 (`feat/phase-03-core-domain-data`) was merged to `main` at `d57c5a4`. On branch `feat/phase-04-primary-workflow`, Phase 04 release, approval, and export domain is implemented:
+- `domain/release.py`: `check_approval_eligibility`, `freeze_fixtures` (dual-evaluator verification), `build_release_artifact` (`rulefork-release/v1`), `build_release_zip`.
+- `scripts/verify-release.py`: offline JSON/ZIP release verifier.
+- Verification: `ruff format --check .`, `ruff check .`, `pyright` (0 errors), `pytest -q` (33 passed). See [Phase 04 evidence](docs/06-validation/phase04/README.md).
