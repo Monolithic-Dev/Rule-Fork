@@ -10,3 +10,11 @@ condition = "AND"
 regexTarget = "line"
 regexes = ['''Research direction:.*local signed test credentials, expiry/revocation checks''']
 paths = ['''docs/01-research/INDUSTRY_AND_OPPORTUNITY_RESEARCH\.md''']
+
+[[allowlists]]
+description = "SHA-256 OpenAPI hash in release manifest, not a credential"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+regexes = ['''"openapi_hash": "[0-9a-f]{64}"''']
+paths = ['''docs/06-validation/phase09/RELEASE_MANIFEST\.json''']
