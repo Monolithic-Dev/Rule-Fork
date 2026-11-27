@@ -1,0 +1,32 @@
+{
+  "schema_version": "rf-bench-manifest/1",
+  "dataset_version": "rf-policybench-v1",
+  "description": "RF-PolicyBench v1 split manifest. 10 development families listed; 20 heldout families reserved but not yet authored (blocked). Heldout content not included here.",
+  "dev_family_count": 10,
+  "heldout_family_count_planned": 20,
+  "heldout_status": "BLOCKED_NOT_YET_AUTHORED",
+  "heldout_note": "Heldout families must be independently authored before any model tuning. They are not included in this repository. This manifest records the split intent only.",
+  "splits": {
+    "dev": {
+      "count": 10,
+      "categories": {"return_window": 4, "precedence": 3, "entitlement": 3},
+      "clear_controls": 7,
+      "ambiguous": 3,
+      "manifest_path": "benchmarks/data/dev/phase01/manifest.json"
+    },
+    "heldout": {
+      "count": 20,
+      "categories": {"return_window": 7, "precedence": 7, "entitlement": 6},
+      "clear_controls_planned": 7,
+      "manifest_path": "BLOCKED_NOT_YET_CREATED",
+      "custodian": "engineering lead (solo; no independent annotator available)"
+    }
+  },
+  "freeze_status": "DEV_FROZEN_HELDOUT_PENDING",
+  "created_at": "2026-11-26T17:30:00Z",
+  "limitations": [
+    "Solo authorship; no inter-annotator agreement for heldout split",
+    "Heldout must be authored and frozen before any model eval run",
+    "Phase 07 evaluation deferred until heldout corpus is complete"
+  ]
+}

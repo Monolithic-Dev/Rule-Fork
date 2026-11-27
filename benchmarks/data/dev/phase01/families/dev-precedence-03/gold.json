@@ -1,0 +1,22 @@
+{
+  "schema_version": "rf-gold/1",
+  "family_id": "dev-precedence-03",
+  "annotation_method": "independently_authored_before_model",
+  "clear_control": true,
+  "classes": [
+    {
+      "id": "g_explicit_precedence",
+      "description": "Transit damage overrides defect; standard requires unopened + within 10 days",
+      "expected": {
+        "r01": "ALLOW",
+        "r02": "ALLOW",
+        "r03": "ALLOW",
+        "r04": "ALLOW",
+        "r05": "DENY"
+      }
+    }
+  ],
+  "questions": [],
+  "unsupported_clause_notes": [],
+  "limitations": ["Fictional policy; explicit ordering removes ambiguity; scope limited to refund not exchange"]
+}

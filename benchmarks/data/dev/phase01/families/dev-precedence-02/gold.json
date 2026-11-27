@@ -1,0 +1,22 @@
+{
+  "schema_version": "rf-gold/1",
+  "family_id": "dev-precedence-02",
+  "annotation_method": "independently_authored_before_model",
+  "clear_control": true,
+  "classes": [
+    {
+      "id": "g_purchase_tier_governs",
+      "description": "Tier at purchase determines window; tier_at_purchase in (gold,platinum) => 45 days else 21",
+      "expected": {
+        "r01": "ALLOW",
+        "r02": "DENY",
+        "r03": "ALLOW",
+        "r04": "DENY",
+        "r05": "ALLOW"
+      }
+    }
+  ],
+  "questions": [],
+  "unsupported_clause_notes": [],
+  "limitations": ["Fictional policy; policy explicitly specifies purchase-time tier"]
+}

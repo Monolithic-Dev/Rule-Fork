@@ -1,6 +1,6 @@
 # RuleFork — Project Status and Gate Register
 
-**Revision:** 1.2 | **As of:** 26 November 2026 | **Owner:** project lead | **State:** Phase 00 implementation in progress; runtime gates partly verified.
+**Revision:** 1.3 | **As of:** 27 November 2026 | **Owner:** project lead | **State:** Phase 00 merged to `main` (`16a1586`); Phase 01 offline implementation complete (`PASS_OFFLINE_ONLY`), live provider blocked.
 
 ## Executive status
 
@@ -74,3 +74,15 @@ The tested local slice is committed on `feat/phase-00-completion` at `ce77af0`; 
 Draft PR #2 was opened from `feat/phase-00-completion`; GitHub reported no configured checks. A cached Trivy scan found zero high/critical findings in each lockfile, but image scans failed: 54 Debian findings plus Python/uv findings in the API image, and 26 Node.js target findings in the web image. Exploitability and remediation have not been assessed. P00-A05 is blocked; PR #2 must remain draft and unmerged. The current committed-history Gitleaks scan covered five commits with no findings. See the [verification ledger](docs/06-validation/phase00/README.md).
 
 The image blocker above is now remediated locally. Multi-stage Alpine/standalone runtime images rescan with zero high/critical findings, pass Compose HTTP smoke, and the web image builds under Node 24. A pinned, least-privilege GitHub Actions workflow has been added and passes local `actionlint`; remote checks are pending push. Provider compatibility remains `BLOCKED_PROVIDER` under the owner's free-only direction. Full Phase 00 is conditional on remote CI plus explicit owner acceptance of the skipped paid provider probe; Phase 01 has not started.
+
+## Phase 01 implementation update — 27 November 2026
+
+Phase 00 (`feat/phase-00-completion`) was merged to `main` at `16a1586`. On branch `feat/phase-01-technical-validation`, Phase 01 offline technical and data validation is implemented:
+- `domain/search.py`: bounded deterministic counterexample search (`50,000` feasible / `200,000` attempts / `100` witnesses) with independent `reference_decide` verification.
+- `infrastructure/model.py`, `infrastructure/openai_provider.py`, `infrastructure/settings.py`: strict `ProposalProvider` protocol, `OpenAIProvider` Responses API transport envelope, `MockProvider`, and `Settings`.
+- `application/provider_budget.py`: atomic SQLite `BEGIN IMMEDIATE` spend reservation ledger with conservative `UNKNOWN_CHARGED` fallback.
+- `application/fixture_loader.py`, `application/model_analysis.py`: manifest/family loader, retry state machine, and closed-answer replay.
+- `benchmarks/data/dev/phase01/`: 10 independently authored synthetic dev families (4 return-window, 3 precedence, 3 entitlement), `DATASET_CARD.md`, and `SPLIT_MANIFEST.json` (20 heldout families marked `BLOCKED_NOT_YET_AUTHORED`).
+- CLI scripts: `validate-benchmark.py`, `freeze-benchmark.py`, `probe-model.py`, `run-dev-analysis.py`, `check-provider-budget.py`.
+
+All offline checks pass: `ruff format --check .`, `ruff check .`, `pyright` (0 errors), `pytest -q` (23 passed), `validate-benchmark.py --split dev` (10 families valid), `freeze-benchmark.py --check`, and `run-dev-analysis.py --family dev-return-01 --mock`. Live model probe remains `BLOCKED_PROVIDER` under the owner's free-only direction. Outcome: `PASS_OFFLINE_ONLY`. See [Phase 01 evidence](docs/06-validation/phase01/README.md).

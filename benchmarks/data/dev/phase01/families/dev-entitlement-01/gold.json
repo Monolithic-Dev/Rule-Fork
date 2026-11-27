@@ -1,0 +1,22 @@
+{
+  "schema_version": "rf-gold/1",
+  "family_id": "dev-entitlement-01",
+  "annotation_method": "independently_authored_before_model",
+  "clear_control": true,
+  "classes": [
+    {
+      "id": "g_tiered_no_stack",
+      "description": "30% if >12 months else 20% if subscribed else none; promo excludes discount",
+      "expected": {
+        "r01": "DENY",
+        "r02": "ALLOW",
+        "r03": "ALLOW",
+        "r04": "DENY",
+        "r05": "DENY"
+      }
+    }
+  ],
+  "questions": [],
+  "unsupported_clause_notes": ["Specific discount percentage cannot be evaluated in boolean domain; ALLOW models eligibility for the subscriber discount"],
+  "limitations": ["Fictional policy; boolean outcome models discount eligibility only"]
+}

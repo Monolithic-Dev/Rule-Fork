@@ -1,0 +1,7 @@
+[
+  {"id": "r01", "weight": 2, "facts": {"subscription_months": null, "has_promo_code": false}},
+  {"id": "r02", "weight": 2, "facts": {"subscription_months": 6, "has_promo_code": false}},
+  {"id": "r03", "weight": 2, "facts": {"subscription_months": 15, "has_promo_code": false}},
+  {"id": "r04", "weight": 2, "facts": {"subscription_months": 6, "has_promo_code": true}},
+  {"id": "r05", "weight": 1, "facts": {"subscription_months": 15, "has_promo_code": true}}
+]

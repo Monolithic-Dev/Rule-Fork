@@ -1,0 +1,20 @@
+{
+  "fields": {
+    "days_since_delivery": {
+      "type": "int",
+      "unit": "day",
+      "min": 0,
+      "max": 60,
+      "nullable": false
+    },
+    "item_opened": {
+      "type": "bool",
+      "nullable": false
+    },
+    "category": {
+      "type": "enum",
+      "values": ["electronics", "software", "clothing", "home"],
+      "nullable": false
+    }
+  }
+}

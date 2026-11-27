@@ -1,0 +1,21 @@
+{
+  "schema_version": "rf-gold/1",
+  "family_id": "dev-return-01",
+  "annotation_method": "independently_authored_before_model",
+  "clear_control": true,
+  "classes": [
+    {
+      "id": "g_14day_inclusive",
+      "description": "14-day window inclusive: days_since_delivery <= 14 => ALLOW",
+      "expected": {
+        "r01": "ALLOW",
+        "r02": "ALLOW",
+        "r03": "DENY",
+        "r04": "DENY"
+      }
+    }
+  ],
+  "questions": [],
+  "unsupported_clause_notes": [],
+  "limitations": ["Fictional policy; single unambiguous interpretation"]
+}

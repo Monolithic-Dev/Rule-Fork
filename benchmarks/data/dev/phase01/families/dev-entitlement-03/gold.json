@@ -1,0 +1,21 @@
+{
+  "schema_version": "rf-gold/1",
+  "family_id": "dev-entitlement-03",
+  "annotation_method": "independently_authored_before_model",
+  "clear_control": true,
+  "classes": [
+    {
+      "id": "g_free_returns_eligibility",
+      "description": "Free returns (Tier 3): quiz AND referrals>=3; else DENY",
+      "expected": {
+        "r01": "DENY",
+        "r02": "DENY",
+        "r03": "ALLOW",
+        "r04": "DENY"
+      }
+    }
+  ],
+  "questions": [],
+  "unsupported_clause_notes": [],
+  "limitations": ["Fictional policy; boolean outcome models free-return eligibility only"]
+}

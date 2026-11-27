@@ -1,0 +1,6 @@
+[
+  {"id": "r01", "weight": 3, "facts": {"quiz_completed": false, "referral_count": 0}},
+  {"id": "r02", "weight": 3, "facts": {"quiz_completed": true, "referral_count": 1}},
+  {"id": "r03", "weight": 2, "facts": {"quiz_completed": true, "referral_count": 3}},
+  {"id": "r04", "weight": 1, "facts": {"quiz_completed": false, "referral_count": 5}}
+]

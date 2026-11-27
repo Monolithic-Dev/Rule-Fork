@@ -1,0 +1,22 @@
+{
+  "schema_version": "rf-gold/1",
+  "family_id": "dev-return-03",
+  "annotation_method": "independently_authored_before_model",
+  "clear_control": true,
+  "classes": [
+    {
+      "id": "g_tiered_window",
+      "description": "15-day standard, 30-day premium from delivery",
+      "expected": {
+        "r01": "ALLOW",
+        "r02": "DENY",
+        "r03": "ALLOW",
+        "r04": "ALLOW",
+        "r05": "DENY"
+      }
+    }
+  ],
+  "questions": [],
+  "unsupported_clause_notes": [],
+  "limitations": ["Fictional policy; unambiguous tiered window"]
+}

@@ -1,0 +1,15 @@
+{
+  "fields": {
+    "quiz_completed": {
+      "type": "bool",
+      "nullable": false
+    },
+    "referral_count": {
+      "type": "int",
+      "unit": "count",
+      "min": 0,
+      "max": 50,
+      "nullable": false
+    }
+  }
+}

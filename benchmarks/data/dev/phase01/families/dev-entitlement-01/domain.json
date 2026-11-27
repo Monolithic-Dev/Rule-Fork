@@ -1,0 +1,15 @@
+{
+  "fields": {
+    "subscription_months": {
+      "type": "int",
+      "unit": "count",
+      "min": 0,
+      "max": 120,
+      "nullable": true
+    },
+    "has_promo_code": {
+      "type": "bool",
+      "nullable": false
+    }
+  }
+}

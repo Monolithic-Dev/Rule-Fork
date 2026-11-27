@@ -1,0 +1,22 @@
+{
+  "schema_version": "rf-gold/1",
+  "family_id": "dev-return-04",
+  "annotation_method": "independently_authored_before_model",
+  "clear_control": true,
+  "classes": [
+    {
+      "id": "g_exclusion_policy",
+      "description": "7-day unopened; electronics/software excluded entirely",
+      "expected": {
+        "r01": "ALLOW",
+        "r02": "DENY",
+        "r03": "DENY",
+        "r04": "DENY",
+        "r05": "DENY"
+      }
+    }
+  ],
+  "questions": [],
+  "unsupported_clause_notes": [],
+  "limitations": ["Fictional policy; unambiguous multi-condition exclusion"]
+}
