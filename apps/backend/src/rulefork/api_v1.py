@@ -16,6 +16,7 @@ from rulefork.infrastructure.demo_sessions import (
     verify_csrf,
     verify_origin,
 )
+from rulefork.infrastructure.repository import PersistenceError, configured_repository
 from rulefork.infrastructure.settings import Settings
 
 router = APIRouter(prefix="/api/v1")
@@ -117,6 +118,20 @@ def create_demo_session(request: Request, response: Response) -> DemoSessionResp
         token_digest=creds.token_digest,
         csrf_digest=creds.csrf_digest,
     )
+    repository = configured_repository()
+    if repository is not None:
+        try:
+            repository.create_demo_project(
+                project_id, creds.token_digest, creds.csrf_digest, creds.expires_at
+            )
+        except Exception as exc:
+            _demo_projects.pop(project_id, None)
+            raise _error_response(
+                503,
+                "PERSISTENCE_UNAVAILABLE",
+                "Demo session unavailable",
+                retryable=True,
+            ) from exc
     response.headers["Cache-Control"] = "no-store"
     response.set_cookie(
         key="rf_demo_session",
@@ -164,9 +179,28 @@ def validate_and_create_source(
             details=[ErrorDetail(field=exc.field, reason=exc.code)],
         ) from exc
 
+    source_id = str(uuid.uuid4())
+    repository = configured_repository()
+    if repository is not None:
+        try:
+            repository.create_source(
+                project_id,
+                source_id,
+                norm.normalized_text,
+                norm.sha256,
+                norm.byte_count,
+                body.parent_source_id,
+            )
+        except PersistenceError as exc:
+            raise _error_response(404, exc.args[0], "Project not found") from exc
+        except Exception as exc:
+            raise _error_response(
+                503, "PERSISTENCE_UNAVAILABLE", "Source unavailable", retryable=True
+            ) from exc
+
     response.headers["Cache-Control"] = "no-store"
     return SourceVersionDTO(
-        id=str(uuid.uuid4()),
+        id=source_id,
         project_id=project_id,
         sha256=norm.sha256,
         normalized_text=norm.normalized_text,
@@ -228,9 +262,21 @@ def import_csv_cases(
             details=[ErrorDetail(field=detail_field, reason=exc.code)],
         ) from exc
 
+    case_set_id = str(uuid.uuid4())
+    repository = configured_repository()
+    if repository is not None:
+        try:
+            repository.create_case_set(project_id, case_set_id, imported)
+        except PersistenceError as exc:
+            raise _error_response(404, exc.args[0], "Project not found") from exc
+        except Exception as exc:
+            raise _error_response(
+                503, "PERSISTENCE_UNAVAILABLE", "Case set unavailable", retryable=True
+            ) from exc
+
     response.headers["Cache-Control"] = "no-store"
     return CaseSetSummaryDTO(
-        id=str(uuid.uuid4()),
+        id=case_set_id,
         project_id=project_id,
         provenance="IMPORTED",
         field_schema_hash=imported.field_schema_hash,
