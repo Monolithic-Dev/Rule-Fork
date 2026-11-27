@@ -78,3 +78,49 @@ def test_attempt_cap_marks_truncated_and_incomplete() -> None:
     assert res.feasible_search_complete is False
     assert res.truncated is True
     assert res.attempt_count == 50
+
+
+def test_large_integer_domain_is_bounded_without_materialization() -> None:
+    fields = {
+        "days_since_delivery": {
+            "type": "int",
+            "min": 0,
+            "max": 10**12,
+            "nullable": False,
+        },
+        "days_since_activation": {
+            "type": "int",
+            "min": 0,
+            "max": 1,
+            "nullable": False,
+        },
+    }
+    result = search_witnesses(_two_candidates(), fields, [])
+    assert result.feasible_search_complete is False
+    assert result.attempt_count <= 14
+    assert result.truncated is False
+    assert all(
+        0 <= witness["facts"]["days_since_delivery"] <= 10**12
+        for witness in result.witnesses
+    )
+
+
+def test_feasible_cap_stops_search() -> None:
+    fields = {
+        "days_since_delivery": {"type": "int", "min": 0, "max": 10, "nullable": False},
+        "days_since_activation": {
+            "type": "int",
+            "min": 0,
+            "max": 10,
+            "nullable": False,
+        },
+    }
+    result = search_witnesses(
+        _two_candidates(),
+        fields,
+        [],
+        limits=SearchLimits(max_feasible=3, max_attempts=100),
+    )
+    assert result.feasible_count == 3
+    assert result.attempt_count == 3
+    assert result.truncated is True

@@ -8,6 +8,7 @@ Never claims completeness unless the domain is proven fully traversed.
 from __future__ import annotations
 
 import time
+from collections.abc import Iterable
 from dataclasses import dataclass
 from itertools import product
 from typing import Any
@@ -40,19 +41,32 @@ class SearchResult:
     integrity_failure: str | None
 
 
-def _field_values(field_def: dict[str, Any]) -> list[Any]:
+def _field_size(field_def: dict[str, Any]) -> int:
+    kind = field_def["type"]
+    base = (
+        field_def["max"] - field_def["min"] + 1
+        if kind == "int"
+        else (2 if kind == "bool" else len(field_def["values"]))
+    )
+    return base + int(bool(field_def.get("nullable")))
+
+
+def _field_values(field_def: dict[str, Any]) -> Iterable[Any]:
     """Return the full enumerable domain for a field definition."""
     ftype = field_def["type"]
     if ftype == "bool":
-        values: list[Any] = [False, True]
+        values: Iterable[Any] = [False, True]
         if field_def.get("nullable"):
             values = [None] + values
         return values
     if ftype == "int":
         lo, hi = field_def["min"], field_def["max"]
+        values = range(lo, hi + 1)
         if field_def.get("nullable"):
-            return [None] + list(range(lo, hi + 1))
-        return list(range(lo, hi + 1))
+            from itertools import chain
+
+            return chain((None,), values)
+        return values
     # enum
     vals = list(field_def["values"])
     if field_def.get("nullable"):
@@ -60,7 +74,7 @@ def _field_values(field_def: dict[str, Any]) -> list[Any]:
     return vals
 
 
-def _boundary_values(field_def: dict[str, Any]) -> list[Any]:
+def _boundary_values(field_def: dict[str, Any]) -> Iterable[Any]:
     """Return boundary + threshold values for large domains."""
     ftype = field_def["type"]
     if ftype == "bool":
@@ -68,7 +82,9 @@ def _boundary_values(field_def: dict[str, Any]) -> list[Any]:
     if ftype == "int":
         lo, hi = field_def["min"], field_def["max"]
         mid = (lo + hi) // 2
-        candidates: list[Any] = sorted({lo, lo + 1, mid - 1, mid, mid + 1, hi - 1, hi})
+        candidates: list[Any] = sorted(
+            v for v in {lo, lo + 1, mid - 1, mid, mid + 1, hi - 1, hi} if lo <= v <= hi
+        )
         if field_def.get("nullable"):
             candidates = [None] + candidates
         return candidates
@@ -107,16 +123,15 @@ def search_witnesses(
 
     # Determine domain size
     field_keys = sorted(fields.keys())
-    full_domains = [_field_values(fields[k]) for k in field_keys]
     full_domain_size = 1
-    for d in full_domains:
-        full_domain_size *= len(d)
-        if full_domain_size > lim.max_attempts:
+    for key in field_keys:
+        full_domain_size *= _field_size(fields[key])
+        if full_domain_size > lim.max_feasible:
             break
 
     use_full = full_domain_size <= lim.max_feasible
     if use_full:
-        domains = full_domains
+        domains = [_field_values(fields[k]) for k in field_keys]
     else:
         domains = [_boundary_values(fields[k]) for k in field_keys]
 
@@ -133,7 +148,7 @@ def search_witnesses(
         if time.monotonic() - t0 > lim.deadline_s:
             truncated = True
             break
-        if attempts >= lim.max_attempts:
+        if attempts >= lim.max_attempts or feasible >= lim.max_feasible:
             truncated = True
             break
 
@@ -153,10 +168,8 @@ def search_witnesses(
 
         vec = _outcome_key(outcomes)
         if vec in seen_vectors:
-            excluded += 1
             continue
         if len(witnesses) >= lim.max_witnesses:
-            excluded += 1
             continue
 
         # Independent verification
