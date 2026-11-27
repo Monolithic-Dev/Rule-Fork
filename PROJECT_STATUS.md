@@ -1,6 +1,6 @@
 # RuleFork — Project Status and Gate Register
 
-**Revision:** 1.6 | **As of:** 27 November 2026 | **Owner:** project lead | **State:** Phase 03 merged (`d57c5a4`); Phase 04 offline release/approval/export domain complete (`PASS_OFFLINE_SLICE`).
+**Revision:** 1.7 | **As of:** 27 November 2026 | **Owner:** project lead | **State:** Phase 04 merged (`b502b75`); Phase 05 differentiated intelligence & property invariants complete (`PASS_OFFLINE_SLICE`).
 
 ## Executive status
 
@@ -108,3 +108,10 @@ Phase 03 (`feat/phase-03-core-domain-data`) was merged to `main` at `d57c5a4`. O
 - `domain/release.py`: `check_approval_eligibility`, `freeze_fixtures` (dual-evaluator verification), `build_release_artifact` (`rulefork-release/v1`), `build_release_zip`.
 - `scripts/verify-release.py`: offline JSON/ZIP release verifier.
 - Verification: `ruff format --check .`, `ruff check .`, `pyright` (0 errors), `pytest -q` (33 passed). See [Phase 04 evidence](docs/06-validation/phase04/README.md).
+
+## Phase 05 implementation update — 27 November 2026
+
+Phase 04 (`feat/phase-04-primary-workflow`) was merged to `main` at `b502b75`. On branch `feat/phase-05-differentiated-intelligence`, Phase 05 differentiated intelligence is implemented:
+- `domain/coverage.py`: `Coverage` and `compute_impact_buckets` (4 mutually exclusive buckets summing to `total_weight`).
+- `tests/property/test_reasoning_invariants.py`: RF-IMP-005 §3.4 golden planner fixture and Hypothesis case-permutation invariance.
+- Verification: `ruff format --check .`, `ruff check .`, `pyright` (0 errors), `pytest -q` (35 passed). See [Phase 05 evidence](docs/06-validation/phase05/README.md).
