@@ -249,6 +249,30 @@
         "title": "Preview",
         "type": "object"
       },
+      "ProjectDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "mode"
+        ],
+        "title": "ProjectDTO",
+        "type": "object"
+      },
       "RankedQuestion": {
         "additionalProperties": false,
         "properties": {
@@ -481,16 +505,18 @@
     },
     "/api/v1/projects": {
       "get": {
-        "description": "List scoped projects (requires authenticated principal).",
+        "description": "List projects owned by the authenticated demo session.",
         "operationId": "list_projects_api_v1_projects_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectDTO"
+                  },
                   "title": "Response List Projects Api V1 Projects Get",
-                  "type": "object"
+                  "type": "array"
                 }
               }
             },
