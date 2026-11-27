@@ -1,6 +1,6 @@
 # RuleFork — Project Status and Gate Register
 
-**Revision:** 1.10 | **As of:** 27 November 2026 | **Owner:** project lead | **State:** Phase 07 merged (`76042ae`); Phase 08 security & reliability hardening complete (`OFFLINE_HARDENING_COMPLETE`).
+**Revision:** 1.11 | **As of:** 27 November 2026 | **Owner:** project lead | **State:** Phase 08 merged (`3a28e3e`); Phase 09 deployment & reproducibility local suite complete (`LOCAL_REPRODUCIBILITY_COMPLETE_PUBLIC_DEPLOY_BLOCKED`).
 
 ## Executive status
 
