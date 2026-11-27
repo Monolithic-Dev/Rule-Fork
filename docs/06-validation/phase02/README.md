@@ -1,5 +1,9 @@
 # Phase 02 Verification Evidence
 
+## Persistence audit update
+
+The mutation slice now persists demo principals/projects, normalized source versions, imported case sets, and typed cases when `DATABASE_URL` is configured. A migration adds `IMPORTED` case-set provenance. Against disposable PostgreSQL 18 after `alembic upgrade head`, the Phase 02 API and Phase 03 import integration tests pass (6 tests). Offline tests continue to pass. The no-database local test path remains process-local for unit isolation; production requires the configured PostgreSQL path.
+
 **Date:** 27 November 2026 | **Branch:** `feat/phase-02-vertical-slice` | **Outcome:** `PASS_OFFLINE_SLICE` (Docker/PG18 offline on host; live provider blocked)
 
 ## Executed Checks
