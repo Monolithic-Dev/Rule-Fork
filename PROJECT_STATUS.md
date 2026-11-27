@@ -1,6 +1,6 @@
 # RuleFork — Project Status and Gate Register
 
-**Revision:** 1.8 | **As of:** 27 November 2026 | **Owner:** project lead | **State:** Phase 05 & PR #9 merged (`aae40c4`); Phase 06 3×3 comparison domain complete (`PASS_OFFLINE_SLICE`).
+**Revision:** 1.9 | **As of:** 27 November 2026 | **Owner:** project lead | **State:** Phase 06 merged (`a96b61f`); Phase 07 benchmarking & evaluation offline suite complete (`OFFLINE_COMPLETE_HELDOUT_BLOCKED`).
 
 ## Executive status
 

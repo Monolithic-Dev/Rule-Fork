@@ -1,0 +1,53 @@
+{
+  "schema_version": "rf-bench-config/1",
+  "dataset_version": "rf-policybench-v1",
+  "description": "RF-PolicyBench v1 benchmark configuration. Governs runner behaviour, budget caps, experiment definitions and metric targets.",
+  "experiments": {
+    "A": {
+      "description": "End-to-end interpretation accuracy. Direct LLM baseline (A0) vs single AST (A1) vs multiple validated AST (A2).",
+      "methods": ["A0_direct", "A1_single_ast", "A2_multi_ast"],
+      "repeats": 3,
+      "live_provider_required": true,
+      "note": "BLOCKED until live provider is owner-authorised and heldout corpus is complete."
+    },
+    "B": {
+      "description": "Isolate clarification planning. Fixed validated H/C/options; deterministic offline planner experiment.",
+      "methods": ["random", "confidence_only", "impact_first", "greedy_mean", "greedy_minimax", "dp_optimum"],
+      "budgets": [1, 2, 3],
+      "seeds": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+      "live_provider_required": false
+    },
+    "C": {
+      "description": "Robustness and operational hardening. Deterministic fault injection, replay and stress scenarios.",
+      "methods": ["paraphrase", "schema_invalid", "null_facts", "prompt_injection", "timeout_stub"],
+      "live_provider_required": false
+    }
+  },
+  "budget": {
+    "max_calls_per_job": 3,
+    "max_seconds_per_call": 30,
+    "hard_deadline_seconds": 120,
+    "max_cost_usd_per_job": 0.50,
+    "max_cost_usd_per_day": 10.00,
+    "note": "Configurable; real spend requires explicit owner approval and verified pricing."
+  },
+  "metrics": {
+    "E1": {"description": "Verified displayed witnesses / displayed", "target": 1.0, "hard": true},
+    "E2": {"description": "Semantic valid witnesses / adjudicated", "target": 0.9, "hard": false},
+    "E3": {"description": "Recovered gold classes / annotated", "target": 0.75, "hard": false},
+    "E4": {"description": "False ambiguity alerts / clear controls", "target": 0.15, "hard": false, "direction": "max"},
+    "E5": {"description": "Exact citations / displayed", "target": 1.0, "hard": true},
+    "E6": {"description": "Paired macro reduction improvement vs random >=15pp", "target": 0.15, "hard": false},
+    "E7": {"description": "Paired improvement vs impact-first and mean", "hard": false, "note": "Report tie/worse honestly; no claim on tie/worse"},
+    "E8": {"description": "Unauthorized approvals negative scenarios", "target": 0, "hard": true},
+    "E9": {"description": "Offline verified fixture outcomes / exported", "target": 1.0, "hard": true},
+    "E10": {"description": "100-row replay p95 <2s det; model-inclusive p95 <60s; 120s hard", "hard": true},
+    "E11": {"description": "Unsupported/UNKNOWN contract tests", "target": 1.0, "hard": true},
+    "E12": {"description": "pass^3 repeated task success; report with denominators", "hard": false}
+  },
+  "public_summary_schema": "benchmarks/reports/public-summary.schema.json",
+  "runner_artifact_root": "benchmarks/runs",
+  "report_root": "benchmarks/reports",
+  "bootstrap_resamples": 1000,
+  "bootstrap_seed": 42
+}
