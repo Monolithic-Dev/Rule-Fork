@@ -1,16 +1,39 @@
-# RuleFork — Decision Release Lab
-
-RuleFork tests the consequences of ambiguous business policy before a rule is released. It combines source-linked proposals, a bounded typed decision language, deterministic replay, an independent witness evaluator, weighted impact analysis, clarification planning, approval controls, and portable release evidence.
-
-It is designed for support and commerce teams that need to answer: “Which interpretation changes real decisions, which question reduces the risk most, and what exactly did we approve?” RuleFork produces a reviewable decision contract and reproducible fixtures. It does not issue refunds, certify legal compliance, or make autonomous production decisions.
-
-![CI](https://img.shields.io/github/actions/workflow/status/Monolithic-Dev/Rule-Fork/verify.yml?branch=main&label=CI) ![License](https://img.shields.io/github/license/Monolithic-Dev/Rule-Fork) ![Status](https://img.shields.io/badge/status-offline--verified%20prototype-yellow)
-
 <div align="center">
+
+# RuleFork — Decision Release Lab
 
 **Turn policy ambiguity into reviewable, reproducible decisions.**
 
-[Quick start](#quick-start) · [Architecture](#how-it-works) · [API](#api-surface) · [Verification](#verification) · [Roadmap](#roadmap) · [Documentation](#documentation-and-contribution)
+Test the consequences of competing business-policy interpretations before release, with deterministic evidence a human can inspect and approve.
+
+<br/>
+
+[![CI](https://img.shields.io/github/actions/workflow/status/Monolithic-Dev/Rule-Fork/verify.yml?branch=main&label=CI&style=for-the-badge)](https://github.com/Monolithic-Dev/Rule-Fork/actions/workflows/verify.yml) [![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://techicons.dev/icons/python) [![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://techicons.dev/icons/nextjs) [![React](https://img.shields.io/badge/React-19-149ECA?style=for-the-badge&logo=react&logoColor=white)](https://techicons.dev/icons/react) [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://techicons.dev/icons/typescript)
+
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://techicons.dev/icons/fastapi) [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://techicons.dev/icons/postgresql) [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://techicons.dev/icons/docker) [![Status](https://img.shields.io/badge/status-offline--verified%20prototype-D9A441?style=for-the-badge)](#current-implementation-status)
+
+<br/>
+
+<a href="https://techicons.dev/">
+  <img src="https://icon.icepanel.io/Technology/svg/Python.svg" alt="Python" width="52" height="52" />
+  <img src="https://icon.icepanel.io/Technology/svg/FastAPI.svg" alt="FastAPI" width="52" height="52" />
+  <img src="https://icon.icepanel.io/Technology/svg/Next.js.svg" alt="Next.js" width="52" height="52" />
+  <img src="https://icon.icepanel.io/Technology/svg/React.svg" alt="React" width="52" height="52" />
+  <img src="https://icon.icepanel.io/Technology/svg/TypeScript.svg" alt="TypeScript" width="52" height="52" />
+  <img src="https://icon.icepanel.io/Technology/svg/PostgresSQL.svg" alt="PostgreSQL" width="52" height="52" />
+  <img src="https://icon.icepanel.io/Technology/svg/Docker.svg" alt="Docker" width="52" height="52" />
+</a>
+
+<br/>
+<br/>
+
+RuleFork helps support and commerce teams answer: **which interpretation changes real decisions, which question reduces the risk most, and what exactly did we approve?**
+
+RuleFork produces a reviewable decision contract and reproducible fixtures. It does not issue refunds, certify legal compliance, or make autonomous production decisions.
+
+<br/>
+
+[Architecture](#how-it-works) · [User flow](#how-it-works) · [API](#api-surface) · [Quick start](#quick-start) · [Verification](#verification) · [Roadmap](#roadmap)
 
 </div>
 
