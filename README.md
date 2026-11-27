@@ -6,6 +6,28 @@ It is designed for support and commerce teams that need to answer: “Which inte
 
 ![CI](https://img.shields.io/github/actions/workflow/status/Monolithic-Dev/Rule-Fork/verify.yml?branch=main&label=CI) ![License](https://img.shields.io/github/license/Monolithic-Dev/Rule-Fork) ![Status](https://img.shields.io/badge/status-offline--verified%20prototype-yellow)
 
+<div align="center">
+
+**Turn policy ambiguity into reviewable, reproducible decisions.**
+
+[Quick start](#quick-start) · [Architecture](#how-it-works) · [API](#api-surface) · [Verification](#verification) · [Roadmap](#roadmap) · [Documentation](#documentation-and-contribution)
+
+</div>
+
+## Contents
+
+1. [What it is](#rulefork--decision-release-lab)
+2. [Technology](#technology)
+3. [How it works](#how-it-works)
+4. [Current implementation status](#current-implementation-status)
+5. [Quick start](#quick-start)
+6. [API surface](#api-surface)
+7. [Verification](#verification)
+8. [Repository map](#repository-map)
+9. [Security and privacy](#security-and-privacy)
+10. [Roadmap](#roadmap)
+11. [Documentation and contribution](#documentation-and-contribution)
+
 ## Technology
 
 The icons below link to the corresponding TechIcons pages. TechIcons documents the icon source and provides SVG/PNG downloads; the direct SVG assets are hosted by IcePanel’s Devicon mirror.
@@ -27,6 +49,32 @@ Policy source + typed cases → immutable draft version
 ```
 
 The model proposes interpretations only. The deterministic evaluator is the source of outcome data, and a separate reference interpreter checks every displayed witness. Unknown values remain unknown; incomplete search is reported as incomplete; approval requires an exact active candidate and acknowledged scope.
+
+### Core capabilities
+
+| Capability | Outcome | Evidence boundary |
+|---|---|---|
+| Policy interpretation | Source-linked candidate proposals with strict schema and citation checks | Live provider calls remain disabled under the free-only direction |
+| Decision reasoning | Typed three-valued evaluation, bounded search, witness minimization, independent replay | Results are scoped to declared fields, constraints, cases, and search limits |
+| Clarification planning | Exact weighted minimax ranking of valid question partitions | Planning is a one-step heuristic, not a global optimum |
+| Release control | Human approval blockers, fixture freezing, comparison matrix, portable ZIP artifact | No automatic refunds, legal certification, or production approvals |
+| Reproducibility | Version hashes, evaluator versions, OpenAPI snapshots, locked dependencies, CI | Public deployment and external submission are not complete |
+
+### Architecture
+
+```mermaid
+flowchart LR
+    browser["Browser / Next.js"] --> api["FastAPI API"]
+    api --> auth["Session + CSRF"]
+    api --> db[("PostgreSQL 18")]
+    api --> domain["Pure reasoning domain"]
+    domain --> replay["Deterministic replay"]
+    domain --> oracle["Independent reference evaluator"]
+    domain --> release["Release artifact"]
+    api -. optional .-> provider["Structured provider adapter"]
+```
+
+The browser talks to the local API over loopback in development. PostgreSQL stores immutable source, case, and version records when configured. The reasoning domain has no network or database dependency; provider use is an explicit adapter boundary.
 
 ## Current implementation status
 
@@ -109,6 +157,23 @@ pnpm build
 
 Repository checks include `scripts/validate-benchmark.py --split dev`, `scripts/freeze-benchmark.py --check`, `scripts/release-manifest.py --verify`, and `scripts/validate-submission.py --manifest docs/07-submission/SUBMISSION_MANIFEST.json --mode draft`. Run the disposable PostgreSQL smoke and migrations only against the local database described above.
 
+## API surface
+
+The current versioned routes are intentionally small and scoped:
+
+| Method | Route | Purpose | Auth |
+|---|---|---|---|
+| `POST` | `/api/v1/demo/sessions` | Create an isolated demo principal and project | Allowed local origin |
+| `GET` | `/api/v1/projects` | List projects owned by the session | Session cookie |
+| `POST` | `/api/v1/projects/{id}/sources` | Normalize and persist a source version | Session + CSRF |
+| `GET` | `/api/v1/projects/{id}/sources` | Read owned source versions | Session cookie |
+| `POST` | `/api/v1/projects/{id}/cases/import` | Validate and persist bounded CSV cases | Session + CSRF |
+| `GET` | `/api/v1/projects/{id}/case-sets` | Read owned case-set summaries | Session cookie |
+| `POST` | `/api/v1/projects/{id}/versions` | Persist a draft version snapshot | Session + CSRF |
+| `GET` | `/health/live` | Liveness check | None |
+
+The generated contract is [contracts/dev-slice.openapi.json](contracts/dev-slice.openapi.json). Malformed and cross-project requests fail closed; response errors use safe codes and do not echo policy or case values.
+
 ## Repository map
 
 ```text
@@ -122,6 +187,18 @@ docs/06-validation/           phase evidence and known blockers
 infra/                        Docker Compose and container configuration
 scripts/                      verification, benchmark, release, and submission commands
 ```
+
+## Roadmap
+
+| Stage | Focus | Current evidence |
+|---|---|---|
+| 00–03 | Foundation, technical validation, persistence and bounded import | Offline and PostgreSQL-backed slices verified |
+| 04–06 | Draft versions, approval/release artifacts, comparison workflow | Domain slices verified; end-to-end analysis integration continues |
+| 07 | Benchmark and evaluation | Dev fixtures and offline tooling verified; heldout corpus not authored |
+| 08–09 | Security hardening and reproducibility | Offline checks verified; public deployment blocked |
+| 10 | Final verification and submission packaging | Draft manifest verified; external submission blocked |
+
+The next engineering gate is to persist and expose analysis runs and connect the Phase 04/05 reasoning result to the version and release workflow. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the current gate register and blockers.
 
 ## Security and privacy
 
