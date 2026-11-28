@@ -85,6 +85,19 @@ class MutationRepository:
             row = conn.execute(text("SELECT j.id, j.status, j.mode FROM jobs j JOIN principals x ON x.id=j.principal_id WHERE j.id=:job AND x.subject=:subject AND x.kind='USER'"), {"job": job_id, "subject": subject}).mappings().first()
             return {"id": str(row["id"]), "status": str(row["status"]), "mode": str(row["mode"])} if row else None
 
+    def claim_next_job(self, lease_seconds: int = 30) -> dict[str, str] | None:
+        with self.engine.begin() as conn:
+            row = conn.execute(text("SELECT id, project_id, mode FROM jobs WHERE status='QUEUED' AND cancel_requested=false ORDER BY created_at, id FOR UPDATE SKIP LOCKED LIMIT 1")).mappings().first()
+            if row is None:
+                return None
+            lease = str(uuid.uuid4())
+            conn.execute(text("UPDATE jobs SET status='RUNNING', stage='DISPATCH', attempt=attempt+1, lease_token=:lease, lease_expires_at=now() + (:seconds || ' seconds')::interval, updated_at=now() WHERE id=:id"), {"lease": lease, "seconds": lease_seconds, "id": row["id"]})
+            return {"id": str(row["id"]), "project_id": str(row["project_id"]), "mode": str(row["mode"]), "lease_token": lease}
+
+    def fail_claimed_job(self, job_id: str, lease_token: str, error_code: str, retryable: bool = False) -> None:
+        with self.engine.begin() as conn:
+            conn.execute(text("UPDATE jobs SET status=:status, stage='FAILED', error_code=:error, error_retryable=:retryable, lease_token=NULL, lease_expires_at=NULL, updated_at=now() WHERE id=:id AND lease_token=:lease"), {"status": "RETRY_WAIT" if retryable else "FAILED", "error": error_code, "retryable": retryable, "id": job_id, "lease": lease_token})
+
     def create_source(
         self,
         project_id: str,
