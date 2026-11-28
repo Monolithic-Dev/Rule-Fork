@@ -49,59 +49,177 @@ class MutationRepository:
     def ensure_user_principal(self, subject: str) -> str:
         """Create or return the local principal mapped to a verified JWT subject."""
         with self.engine.begin() as conn:
-            row = conn.execute(text("SELECT id FROM principals WHERE subject = :subject"), {"subject": subject}).scalar_one_or_none()
+            row = conn.execute(
+                text("SELECT id FROM principals WHERE subject = :subject"),
+                {"subject": subject},
+            ).scalar_one_or_none()
             if row is not None:
                 return str(row)
             principal_id = str(uuid.uuid4())
-            conn.execute(text("INSERT INTO principals (id, kind, subject) VALUES (:id, 'USER', :subject)"), {"id": principal_id, "subject": subject})
+            conn.execute(
+                text(
+                    "INSERT INTO principals (id, kind, subject) VALUES (:id, 'USER', :subject)"
+                ),
+                {"id": principal_id, "subject": subject},
+            )
             return principal_id
 
     def create_private_project(self, subject: str, title: str) -> dict[str, str]:
         project_id = str(uuid.uuid4())
         with self.engine.begin() as conn:
             principal_id = self.ensure_user_principal(subject)
-            conn.execute(text("INSERT INTO projects (id, owner_id, title, mode) VALUES (:id, :owner, :title, 'PRIVATE')"), {"id": project_id, "owner": principal_id, "title": title})
+            conn.execute(
+                text(
+                    "INSERT INTO projects (id, owner_id, title, mode) VALUES (:id, :owner, :title, 'PRIVATE')"
+                ),
+                {"id": project_id, "owner": principal_id, "title": title},
+            )
         return {"id": project_id, "title": title, "mode": "PRIVATE"}
 
     def list_user_projects(self, subject: str) -> list[dict[str, str]]:
         with self.engine.connect() as conn:
-            rows = conn.execute(text("SELECT p.id, p.title, p.mode FROM projects p JOIN principals x ON x.id=p.owner_id WHERE x.subject=:subject AND x.kind='USER' AND p.deleted_at IS NULL ORDER BY p.updated_at DESC, p.id"), {"subject": subject}).mappings()
-            return [{"id": str(r["id"]), "title": r["title"], "mode": r["mode"]} for r in rows]
+            rows = conn.execute(
+                text(
+                    "SELECT p.id, p.title, p.mode FROM projects p JOIN principals x ON x.id=p.owner_id WHERE x.subject=:subject AND x.kind='USER' AND p.deleted_at IS NULL ORDER BY p.updated_at DESC, p.id"
+                ),
+                {"subject": subject},
+            ).mappings()
+            return [
+                {"id": str(r["id"]), "title": r["title"], "mode": r["mode"]}
+                for r in rows
+            ]
 
-    def enqueue_private_job(self, subject: str, project_id: str, mode: str, deadline_at: Any, idempotency_key: str) -> dict[str, str]:
+    def enqueue_private_job(
+        self,
+        subject: str,
+        project_id: str,
+        mode: str,
+        deadline_at: Any,
+        idempotency_key: str,
+    ) -> dict[str, str]:
         job_id = str(uuid.uuid4())
         with self.engine.begin() as conn:
-            principal = conn.execute(text("SELECT x.id FROM principals x JOIN projects p ON p.owner_id=x.id WHERE x.subject=:subject AND x.kind='USER' AND p.id=:project AND p.mode='PRIVATE' AND p.deleted_at IS NULL"), {"subject": subject, "project": project_id}).scalar_one_or_none()
+            principal = conn.execute(
+                text(
+                    "SELECT x.id FROM principals x JOIN projects p ON p.owner_id=x.id WHERE x.subject=:subject AND x.kind='USER' AND p.id=:project AND p.mode='PRIVATE' AND p.deleted_at IS NULL"
+                ),
+                {"subject": subject, "project": project_id},
+            ).scalar_one_or_none()
             if principal is None:
                 raise PersistenceError("PROJECT_NOT_FOUND")
-            existing = conn.execute(text("SELECT id, status FROM jobs WHERE project_id=:project AND principal_id=:principal AND status IN ('QUEUED','RUNNING','RETRY_WAIT')"), {"project": project_id, "principal": principal}).mappings().first()
+            existing = (
+                conn.execute(
+                    text(
+                        "SELECT id, status FROM jobs WHERE project_id=:project AND principal_id=:principal AND status IN ('QUEUED','RUNNING','RETRY_WAIT')"
+                    ),
+                    {"project": project_id, "principal": principal},
+                )
+                .mappings()
+                .first()
+            )
             if existing:
                 return {"id": str(existing["id"]), "status": str(existing["status"])}
-            conn.execute(text("INSERT INTO jobs (id, project_id, principal_id, mode, status, deadline_at) VALUES (:id,:project,:principal,:mode,'QUEUED',:deadline)"), {"id": job_id, "project": project_id, "principal": principal, "mode": mode, "deadline": deadline_at})
+            conn.execute(
+                text(
+                    "INSERT INTO jobs (id, project_id, principal_id, mode, status, deadline_at) VALUES (:id,:project,:principal,:mode,'QUEUED',:deadline)"
+                ),
+                {
+                    "id": job_id,
+                    "project": project_id,
+                    "principal": principal,
+                    "mode": mode,
+                    "deadline": deadline_at,
+                },
+            )
         return {"id": job_id, "status": "QUEUED"}
 
     def get_user_job(self, subject: str, job_id: str) -> dict[str, str] | None:
         with self.engine.connect() as conn:
-            row = conn.execute(text("SELECT j.id, j.status, j.mode FROM jobs j JOIN principals x ON x.id=j.principal_id WHERE j.id=:job AND x.subject=:subject AND x.kind='USER'"), {"job": job_id, "subject": subject}).mappings().first()
-            return {"id": str(row["id"]), "status": str(row["status"]), "mode": str(row["mode"])} if row else None
+            row = (
+                conn.execute(
+                    text(
+                        "SELECT j.id, j.status, j.mode FROM jobs j JOIN principals x ON x.id=j.principal_id WHERE j.id=:job AND x.subject=:subject AND x.kind='USER'"
+                    ),
+                    {"job": job_id, "subject": subject},
+                )
+                .mappings()
+                .first()
+            )
+            return (
+                {
+                    "id": str(row["id"]),
+                    "status": str(row["status"]),
+                    "mode": str(row["mode"]),
+                }
+                if row
+                else None
+            )
 
     def cancel_user_job(self, subject: str, job_id: str) -> dict[str, str] | None:
         with self.engine.begin() as conn:
-            row = conn.execute(text("UPDATE jobs j SET cancel_requested=true, status=CASE WHEN j.status='QUEUED' THEN 'CANCELLED' ELSE j.status END, stage=CASE WHEN j.status='QUEUED' THEN 'CANCELLED' ELSE 'CANCEL_REQUESTED' END, updated_at=now() FROM principals x WHERE j.id=:job AND x.id=j.principal_id AND x.subject=:subject AND x.kind='USER' RETURNING j.id, j.status, j.mode"), {"job": job_id, "subject": subject}).mappings().first()
-            return {"id": str(row["id"]), "status": str(row["status"]), "mode": str(row["mode"])} if row else None
+            row = (
+                conn.execute(
+                    text(
+                        "UPDATE jobs j SET cancel_requested=true, status=CASE WHEN j.status='QUEUED' THEN 'CANCELLED' ELSE j.status END, stage=CASE WHEN j.status='QUEUED' THEN 'CANCELLED' ELSE 'CANCEL_REQUESTED' END, updated_at=now() FROM principals x WHERE j.id=:job AND x.id=j.principal_id AND x.subject=:subject AND x.kind='USER' RETURNING j.id, j.status, j.mode"
+                    ),
+                    {"job": job_id, "subject": subject},
+                )
+                .mappings()
+                .first()
+            )
+            return (
+                {
+                    "id": str(row["id"]),
+                    "status": str(row["status"]),
+                    "mode": str(row["mode"]),
+                }
+                if row
+                else None
+            )
 
     def claim_next_job(self, lease_seconds: int = 30) -> dict[str, str] | None:
         with self.engine.begin() as conn:
-            row = conn.execute(text("SELECT id, project_id, mode FROM jobs WHERE status='QUEUED' AND cancel_requested=false ORDER BY created_at, id FOR UPDATE SKIP LOCKED LIMIT 1")).mappings().first()
+            row = (
+                conn.execute(
+                    text(
+                        "SELECT id, project_id, mode FROM jobs WHERE status='QUEUED' AND cancel_requested=false ORDER BY created_at, id FOR UPDATE SKIP LOCKED LIMIT 1"
+                    )
+                )
+                .mappings()
+                .first()
+            )
             if row is None:
                 return None
             lease = str(uuid.uuid4())
-            conn.execute(text("UPDATE jobs SET status='RUNNING', stage='DISPATCH', attempt=attempt+1, lease_token=:lease, lease_expires_at=now() + (:seconds || ' seconds')::interval, updated_at=now() WHERE id=:id"), {"lease": lease, "seconds": lease_seconds, "id": row["id"]})
-            return {"id": str(row["id"]), "project_id": str(row["project_id"]), "mode": str(row["mode"]), "lease_token": lease}
+            conn.execute(
+                text(
+                    "UPDATE jobs SET status='RUNNING', stage='DISPATCH', attempt=attempt+1, lease_token=:lease, lease_expires_at=now() + (:seconds || ' seconds')::interval, updated_at=now() WHERE id=:id"
+                ),
+                {"lease": lease, "seconds": lease_seconds, "id": row["id"]},
+            )
+            return {
+                "id": str(row["id"]),
+                "project_id": str(row["project_id"]),
+                "mode": str(row["mode"]),
+                "lease_token": lease,
+            }
 
-    def fail_claimed_job(self, job_id: str, lease_token: str, error_code: str, retryable: bool = False) -> None:
+    def fail_claimed_job(
+        self, job_id: str, lease_token: str, error_code: str, retryable: bool = False
+    ) -> None:
         with self.engine.begin() as conn:
-            conn.execute(text("UPDATE jobs SET status=:status, stage='FAILED', error_code=:error, error_retryable=:retryable, lease_token=NULL, lease_expires_at=NULL, updated_at=now() WHERE id=:id AND lease_token=:lease"), {"status": "RETRY_WAIT" if retryable else "FAILED", "error": error_code, "retryable": retryable, "id": job_id, "lease": lease_token})
+            conn.execute(
+                text(
+                    "UPDATE jobs SET status=:status, stage='FAILED', error_code=:error, error_retryable=:retryable, lease_token=NULL, lease_expires_at=NULL, updated_at=now() WHERE id=:id AND lease_token=:lease"
+                ),
+                {
+                    "status": "RETRY_WAIT" if retryable else "FAILED",
+                    "error": error_code,
+                    "retryable": retryable,
+                    "id": job_id,
+                    "lease": lease_token,
+                },
+            )
 
     def create_source(
         self,
@@ -135,12 +253,38 @@ class MutationRepository:
                 },
             )
 
-    def create_source_for_user(self, subject: str, project_id: str, source_id: str, text_value: str, sha256: str, byte_count: int, parent_source_id: str | None) -> None:
+    def create_source_for_user(
+        self,
+        subject: str,
+        project_id: str,
+        source_id: str,
+        text_value: str,
+        sha256: str,
+        byte_count: int,
+        parent_source_id: str | None,
+    ) -> None:
         with self.engine.begin() as conn:
-            owner = conn.execute(text("SELECT 1 FROM projects p JOIN principals x ON x.id=p.owner_id WHERE p.id=:project AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL"), {"project": project_id, "subject": subject}).scalar_one_or_none()
+            owner = conn.execute(
+                text(
+                    "SELECT 1 FROM projects p JOIN principals x ON x.id=p.owner_id WHERE p.id=:project AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL"
+                ),
+                {"project": project_id, "subject": subject},
+            ).scalar_one_or_none()
             if owner is None:
                 raise PersistenceError("PROJECT_NOT_FOUND")
-            conn.execute(text("INSERT INTO source_versions (id, project_id, parent_source_id, sha256, normalized_text, byte_count) VALUES (:id,:project,:parent,:sha,:content,:bytes)"), {"id": source_id, "project": project_id, "parent": parent_source_id, "sha": sha256, "content": text_value, "bytes": byte_count})
+            conn.execute(
+                text(
+                    "INSERT INTO source_versions (id, project_id, parent_source_id, sha256, normalized_text, byte_count) VALUES (:id,:project,:parent,:sha,:content,:bytes)"
+                ),
+                {
+                    "id": source_id,
+                    "project": project_id,
+                    "parent": parent_source_id,
+                    "sha": sha256,
+                    "content": text_value,
+                    "bytes": byte_count,
+                },
+            )
 
     def list_projects(self, token_digest: str) -> list[dict[str, str]]:
         with self.engine.connect() as conn:
@@ -179,10 +323,24 @@ class MutationRepository:
                 for row in rows
             ]
 
-    def list_sources_for_user(self, subject: str, project_id: str) -> list[dict[str, Any]]:
+    def list_sources_for_user(
+        self, subject: str, project_id: str
+    ) -> list[dict[str, Any]]:
         with self.engine.connect() as conn:
-            rows = conn.execute(text("SELECT s.id, s.project_id, s.sha256, s.normalized_text, s.byte_count FROM source_versions s JOIN projects p ON p.id=s.project_id JOIN principals x ON x.id=p.owner_id WHERE s.project_id=:project AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL ORDER BY s.created_at, s.id"), {"project": project_id, "subject": subject}).mappings()
-            return [{**dict(row), "id": str(row["id"]), "project_id": str(row["project_id"])} for row in rows]
+            rows = conn.execute(
+                text(
+                    "SELECT s.id, s.project_id, s.sha256, s.normalized_text, s.byte_count FROM source_versions s JOIN projects p ON p.id=s.project_id JOIN principals x ON x.id=p.owner_id WHERE s.project_id=:project AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL ORDER BY s.created_at, s.id"
+                ),
+                {"project": project_id, "subject": subject},
+            ).mappings()
+            return [
+                {
+                    **dict(row),
+                    "id": str(row["id"]),
+                    "project_id": str(row["project_id"]),
+                }
+                for row in rows
+            ]
 
     def list_case_sets(
         self, project_id: str, token_digest: str
@@ -211,10 +369,24 @@ class MutationRepository:
                 for row in rows
             ]
 
-    def list_case_sets_for_user(self, subject: str, project_id: str) -> list[dict[str, Any]]:
+    def list_case_sets_for_user(
+        self, subject: str, project_id: str
+    ) -> list[dict[str, Any]]:
         with self.engine.connect() as conn:
-            rows = conn.execute(text("SELECT c.id, c.project_id, c.provenance, c.field_schema_hash, c.content_hash, count(k.id) AS row_count, coalesce(sum(k.weight),0) AS total_weight FROM case_sets c JOIN projects p ON p.id=c.project_id JOIN principals x ON x.id=p.owner_id LEFT JOIN cases k ON k.case_set_id=c.id WHERE c.project_id=:project AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL GROUP BY c.id,c.project_id,c.provenance,c.field_schema_hash,c.content_hash ORDER BY c.created_at,c.id"), {"project": project_id, "subject": subject}).mappings()
-            return [{**dict(row), "id": str(row["id"]), "project_id": str(row["project_id"])} for row in rows]
+            rows = conn.execute(
+                text(
+                    "SELECT c.id, c.project_id, c.provenance, c.field_schema_hash, c.content_hash, count(k.id) AS row_count, coalesce(sum(k.weight),0) AS total_weight FROM case_sets c JOIN projects p ON p.id=c.project_id JOIN principals x ON x.id=p.owner_id LEFT JOIN cases k ON k.case_set_id=c.id WHERE c.project_id=:project AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL GROUP BY c.id,c.project_id,c.provenance,c.field_schema_hash,c.content_hash ORDER BY c.created_at,c.id"
+                ),
+                {"project": project_id, "subject": subject},
+            ).mappings()
+            return [
+                {
+                    **dict(row),
+                    "id": str(row["id"]),
+                    "project_id": str(row["project_id"]),
+                }
+                for row in rows
+            ]
 
     def create_version(
         self, project_id: str, token_digest: str, payload: dict[str, Any]
@@ -281,14 +453,43 @@ class MutationRepository:
                     },
                 )
 
-    def create_case_set_for_user(self, subject: str, project_id: str, case_set_id: str, imported: Any) -> None:
+    def create_case_set_for_user(
+        self, subject: str, project_id: str, case_set_id: str, imported: Any
+    ) -> None:
         with self.engine.begin() as conn:
-            owner = conn.execute(text("SELECT 1 FROM projects p JOIN principals x ON x.id=p.owner_id WHERE p.id=:project AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL"), {"project": project_id, "subject": subject}).scalar_one_or_none()
+            owner = conn.execute(
+                text(
+                    "SELECT 1 FROM projects p JOIN principals x ON x.id=p.owner_id WHERE p.id=:project AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL"
+                ),
+                {"project": project_id, "subject": subject},
+            ).scalar_one_or_none()
             if owner is None:
                 raise PersistenceError("PROJECT_NOT_FOUND")
-            conn.execute(text("INSERT INTO case_sets (id, project_id, provenance, field_schema_hash, content_hash, generator_version) VALUES (:id,:project,'IMPORTED',:schema,:content,'csv-import/1')"), {"id": case_set_id, "project": project_id, "schema": imported.field_schema_hash, "content": imported.content_hash})
+            conn.execute(
+                text(
+                    "INSERT INTO case_sets (id, project_id, provenance, field_schema_hash, content_hash, generator_version) VALUES (:id,:project,'IMPORTED',:schema,:content,'csv-import/1')"
+                ),
+                {
+                    "id": case_set_id,
+                    "project": project_id,
+                    "schema": imported.field_schema_hash,
+                    "content": imported.content_hash,
+                },
+            )
             for case in imported.cases:
-                conn.execute(text("INSERT INTO cases (id, project_id, case_set_id, external_id, weight, facts) VALUES (:id,:project,:set,:external,:weight,CAST(:facts AS jsonb))"), {"id": str(uuid.uuid4()), "project": project_id, "set": case_set_id, "external": case["id"], "weight": case["weight"], "facts": json.dumps(case["facts"], sort_keys=True)})
+                conn.execute(
+                    text(
+                        "INSERT INTO cases (id, project_id, case_set_id, external_id, weight, facts) VALUES (:id,:project,:set,:external,:weight,CAST(:facts AS jsonb))"
+                    ),
+                    {
+                        "id": str(uuid.uuid4()),
+                        "project": project_id,
+                        "set": case_set_id,
+                        "external": case["id"],
+                        "weight": case["weight"],
+                        "facts": json.dumps(case["facts"], sort_keys=True),
+                    },
+                )
 
 
 def configured_repository() -> MutationRepository | None:
