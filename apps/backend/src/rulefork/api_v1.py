@@ -535,7 +535,9 @@ def import_csv_cases(
             422, "INVALID_PROJECT_ID", "Invalid project UUID"
         ) from exc
 
-    _require_demo_mutation(project_id, request)
+    private_subject = _user_subject(request.headers.get("authorization")) if request.headers.get("authorization") else None
+    if private_subject is None:
+        _require_demo_mutation(project_id, request)
 
     try:
         imported = parse_csv_cases(body.csv_text.encode("utf-8"), body.field_schema)
