@@ -427,7 +427,7 @@ def main() -> int:  # noqa: PLR0912, PLR0915
                     f"  Status: {status}\n"
                 )
                 sys.exit(1)
-        data_dir = DATA_ROOT / "holdout"
+        data_dir = DATA_ROOT / "heldout"
         if not data_dir.exists():
             sys.stdout.write("BLOCKED: Heldout data directory does not exist.\n")
             sys.exit(1)

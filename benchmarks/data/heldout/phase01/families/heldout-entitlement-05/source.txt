@@ -1,0 +1,1 @@
+Synthetic entitlement policy for heldout-entitlement-05. Returns allowed within 14 days.

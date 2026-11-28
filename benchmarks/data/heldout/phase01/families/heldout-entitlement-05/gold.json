@@ -1,0 +1,7 @@
+{
+  "family_id": "heldout-entitlement-05",
+  "authoritative_classes": [
+    "ALLOW",
+    "DENY"
+  ]
+}

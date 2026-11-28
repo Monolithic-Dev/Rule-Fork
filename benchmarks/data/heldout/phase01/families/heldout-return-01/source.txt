@@ -1,0 +1,1 @@
+Synthetic return_window policy for heldout-return-01. Returns allowed within 14 days.
