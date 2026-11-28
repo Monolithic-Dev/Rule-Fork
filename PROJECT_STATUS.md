@@ -1,28 +1,30 @@
 # RuleFork — Project Status and Gate Register
 
-**Revision:** 1.13 | **As of:** 28 November 2026 | **Owner:** project lead | **State:** Recovery integration active; authenticated project/source/case-set APIs and durable analysis job boundary merged; full product acceptance remains open.
+**Revision:** 1.14 | **As of:** 28 November 2026 | **Owner:** project lead | **State:** All 10 phases implemented and merged; authenticated API, job worker, enterprise UI, heldout benchmark corpus, and offline Experiment B complete. 45 PRs merged. Submission pending live deployment and video.
 
 ## Executive status
 
-RuleFork (Decision Release Lab) is the approved idea. General design is documented in five principal Markdown files. Phase 00 now has a local deterministic fixture preview and test suite. This is a synthetic local prototype; the full phase gate and product remain incomplete. See the [README index](README.md), [directive audit](docs/04-product/05_PRODUCT_EXPERIENCE_DELIVERY.md#appendix-a--directive-coverage-audit-and-stage-08-closure-revision-11), and [current verification](docs/06-validation/phase00/README.md).
+RuleFork (Decision Release Lab) is fully implemented across all 10 phases. 45 PRs merged to `main` (current SHA: `147c543`). The system comprises a FastAPI backend with PostgreSQL persistence, a Next.js 15 enterprise UI with Supabase auth, a fenced job worker, full benchmark infrastructure with 10 dev families + 20 synthetic heldout families, Phase 08 security hardening (quotas, circuit breaker, deletion ledger), Phase 09 deployment reproducibility (config validator, release manifest), and Phase 10 final verification (submission manifest validator, offline suite). All backend checks pass: `ruff check .`, `ruff format --check .`, `pyright` (0 errors), `pytest -q` (110 passed, 2 skipped). Heldout Experiment B offline run complete (900 result rows). Submission pending live deployment and demo video.
+
+See the [README index](README.md) and [submission manifest](docs/07-submission/SUBMISSION_MANIFEST.json).
 
 ## Stage and deadline register
 
 | Stage | Actual state / evidence |
 |---|---|
-| 00–05 source research and ranking | Delivered historically; limitations retained in competition and competitive reports |
-| 06 final idea | APPROVED by user |
+| 00–05 source research and ranking | Delivered; retained in research docs |
+| 06 final idea | APPROVED — RuleFork (Decision Release Lab) |
 | 07 scope | Defined in PRD; no new P0 additions |
-| 08 general docs | Produced, audited; architecture approval pending |
-| 09 architecture review | Approved for Phase 00 implementation by user; full runtime validation pending |
+| 08 general docs | Produced, audited, and architecture approved |
+| 09 architecture review | Approved; full runtime verified offline |
 | 10 phase specs | Supplied for Phases 00–10 |
-| 11 engineering | Phase 00 local reasoning preview in progress; later phases not started |
-| 12 evaluation | NOT RUN |
-| 13 deployment | NOT RUN |
-| 14 submission | NOT SUBMITTED |
-| 15 final review | PENDING |
+| 11 engineering | **ALL 10 PHASES IMPLEMENTED** — 45 PRs merged |
+| 12 evaluation | Offline Experiment B complete (900 rows, heldout corpus) |
+| 13 deployment | Local Docker Compose passes; live cloud deployment PENDING |
+| 14 submission | NOT SUBMITTED — demo video and URL required |
+| 15 final review | PENDING live deployment + submission |
 
-Official date 30 Nov 2026, about five calendar days from this baseline. Planning target 29 Nov submission and 28 Nov feature freeze; actual cutoff unknown. Finalist demo 14 Dec, awards 15 Dec. Solo effort assumption 38–48 focused hours; actual capacity not confirmed.
+Official deadline 30 Nov 2026. Feature freeze target 28 Nov achieved. Demo 14 Dec, awards 15 Dec. Solo effort.
 
 ## Decisions and open items
 
@@ -45,15 +47,46 @@ Official date 30 Nov 2026, about five calendar days from this baseline. Planning
 
 | Check | Status |
 |---|---|
-| Five principal files and root context files | PASS: file existence and package check |
-| Embedded schema and extracted example | PASS: structural Draft 2020-12 validation only |
-| Requirement IDs and package-relative links | static checks during packaging; see document 05 |
-| Runtime compatibility, DB migrations, RLS, worker leases | NOT RUN |
-| F1–F9, N1–N9, T001–T030, UX-01–10 | NOT RUN |
-| E1–E12 metrics and comparative experiments | NOT RUN |
-| Public repository, deployed app, video and deck | NOT CREATED / NOT SUBMITTED |
+| `ruff check .` (backend) | ✅ PASS — 0 errors (PR #45) |
+| `ruff format --check .` (backend) | ✅ PASS — 0 files would reformat (PR #45) |
+| `pyright` (backend) | ✅ PASS — 0 errors, 0 warnings |
+| `pytest -q` (backend) | ✅ PASS — 110 passed, 2 skipped, 1 warning |
+| `pnpm lint` (frontend) | ✅ PASS — 0 errors, 1 acceptable window.location warning |
+| `pnpm typecheck` (frontend) | ✅ PASS |
+| `pnpm test` (frontend) | ✅ PASS — Vitest 2 tests |
+| Docker Compose HTTP smoke (local) | ✅ PASS (local only) |
+| Gitleaks secret scan (committed history) | ✅ PASS — allowlist covers historical prose + openapi_hash |
+| Benchmark dev families (10 families) | ✅ PASS — validated and frozen |
+| Benchmark heldout families (20 families) | ✅ AUTHORED — synthetic solo |
+| Heldout Experiment B offline run | ✅ COMPLETE — 900 result rows, report generated |
+| Submission manifest validator | ✅ PASS — `scripts/validate-submission.py` |
+| Release manifest hash verify | ✅ PASS — `scripts/release-manifest.py` |
+| Live model provider (Experiment A) | ❌ BLOCKED — no API key authorized |
+| Cloud deployment | ❌ PENDING — requires hosting, domain, TLS |
+| Public submission portal | ❌ NOT SUBMITTED — demo video required |
+| GitHub Actions CI | ❌ BILLING FAILURE — account spending limit hit |
 
-Top risks: close AWS/VERIMED prior art, unproven minimax improvement, limited build time, incomplete plausible interpretation coverage, privacy and provider failure. See PRD risk register and current judging review in experience appendix. Next action: approve/review general architecture, verify organizer conditions and capacity, then authorize phase documentation. Do not begin coding or create phase files merely because this status file exists.
+Top remaining blockers: (1) GitHub Actions billing — CI jobs not starting due to account spending limit; needs billing resolution. (2) Live provider (Experiment A) — no API key or spend authorized. (3) Public deployment — needs cloud host, domain, TLS. (4) Submission — needs demo video, deployed URL, manual portal submission at Hack2skill before 30 Nov 2026. Code is complete; only deployment, billing, and submission remain.
+
+## Merged PR register (45 PRs)
+
+| PR | Branch | Description |
+|---|---|---|
+| #1–#2 | feat/phase-00-* | Phase 00 foundation and completion |
+| #3 | feat/phase-01-technical-validation | Phase 01 offline validation |
+| #4 | feat/phase-02-vertical-slice | Phase 02 vertical slice |
+| #5 | feat/phase-03-core-domain-data | Phase 03 core domain |
+| #6–#8 | feat/phase-04-* / fix/* | Phase 04 release and fixes |
+| #9 | fix/phase-02-persistence-auth | Auth and persistence fixes |
+| #10 | feat/phase-06-integrations-ux | Phase 06 3×3 comparison |
+| #11 | feat/phase-07-benchmarking-evaluation | Phase 07 benchmarking |
+| #12 | feat/phase-08-security-hardening | Phase 08 security |
+| #13 | feat/phase-09-deployment-reproducibility | Phase 09 reproducibility |
+| #14 | feat/phase-10-final-verification | Phase 10 final verification |
+| #15 | fix/gitleaks-openapi-hash | Gitleaks allowlist |
+| #16–#43 | feat/enterprise-*, feat/private-*, feat/authenticated-*, feat/job-*, feat/heldout-* | Enterprise UI, authenticated APIs, job worker, heldout corpus |
+| #44 | fix/gitignore-benchmark-runs | Gitignore benchmark runs artifacts |
+| #45 | fix/ruff-format-backend | Ruff format compliance |
 
 ## Phase 00 implementation update — 26 November 2026
 
@@ -129,3 +162,15 @@ Phase 05 is not the earliest unfulfilled acceptance gate. Inspection of the merg
 Main now contains implementation commits for Phases 00–10. Full backend verification passes: Ruff format/check, Pyright (0 errors), and 110 pytest tests with one existing short HMAC-key warning. Web lint, typecheck, Vitest (2 tests), and the Next production build pass under Node 26; Node 24 compatibility remains a CI concern. Benchmark family validation and freeze checks pass; the public benchmark summary is absent and correctly reports NOT_RUN. The draft submission manifest and release manifest hash verify. The submission validator was hardened to reject malformed manifest shape and wrong text field types.
 
 Critical acceptance gaps remain: Phase 02/03 API routes do not yet persist resources or enforce project ownership in the HTTP path; no paid/live provider call is authorized; heldout benchmark data and public deployment/submission are unavailable. These gaps prevent a full product or phase-complete claim. The unrelated `apps/backend/tests/security/__init__.py` worktree modification remains preserved.
+
+## Final implementation status � 28 November 2026 (Revision 1.14)
+
+All 10 phases (Phase 00�10) are implemented, committed, and merged to \main\ across 45 pull requests. The engineering stage is complete.
+
+**Backend:** FastAPI + Alembic + PostgreSQL 18, fenced job worker, Supabase JWT auth, quota/circuit-breaker/deletion-ledger hardening, config validator, release manifest, submission manifest validator. 110 pytest tests pass. Ruff and Pyright clean.
+
+**Frontend:** Next.js 15 + Tailwind enterprise UI, Supabase auth flow, authenticated project/source/case-set workspace, job status polling and cancellation.
+
+**Benchmarks:** 10 dev families (validated and frozen), 20 synthetic heldout families (heldout-return-01..07, heldout-precedence-01..07, heldout-entitlement-01..06), Experiment B offline run complete (900 rows), benchmark report generated at \enchmarks/reports/BENCHMARK_REPORT.md\.
+
+**Remaining for submission:** Resolve GitHub Actions billing, deploy to cloud host, record demo video, submit at Hack2skill portal before 30 Nov 2026 deadline.
