@@ -1,6 +1,6 @@
 # RuleFork — Project Status and Gate Register
 
-**Revision:** 1.12 | **As of:** 27 November 2026 | **Owner:** project lead | **State:** Phase 09 merged (`93788f6`); Phase 10 final offline verification & submission manifest complete (`OFFLINE_VERIFICATION_COMPLETE_EXTERNAL_SUBMISSION_BLOCKED`).
+**Revision:** 1.13 | **As of:** 28 November 2026 | **Owner:** project lead | **State:** Recovery integration active; authenticated project/source/case-set APIs and durable analysis job boundary merged; full product acceptance remains open.
 
 ## Executive status
 
