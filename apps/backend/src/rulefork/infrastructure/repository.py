@@ -46,6 +46,28 @@ class MutationRepository:
                 {"id": project_id, "owner": principal_id},
             )
 
+    def ensure_user_principal(self, subject: str) -> str:
+        """Create or return the local principal mapped to a verified JWT subject."""
+        with self.engine.begin() as conn:
+            row = conn.execute(text("SELECT id FROM principals WHERE subject = :subject"), {"subject": subject}).scalar_one_or_none()
+            if row is not None:
+                return str(row)
+            principal_id = str(uuid.uuid4())
+            conn.execute(text("INSERT INTO principals (id, kind, subject) VALUES (:id, 'USER', :subject)"), {"id": principal_id, "subject": subject})
+            return principal_id
+
+    def create_private_project(self, subject: str, title: str) -> dict[str, str]:
+        project_id = str(uuid.uuid4())
+        with self.engine.begin() as conn:
+            principal_id = self.ensure_user_principal(subject)
+            conn.execute(text("INSERT INTO projects (id, owner_id, title, mode) VALUES (:id, :owner, :title, 'PRIVATE')"), {"id": project_id, "owner": principal_id, "title": title})
+        return {"id": project_id, "title": title, "mode": "PRIVATE"}
+
+    def list_user_projects(self, subject: str) -> list[dict[str, str]]:
+        with self.engine.connect() as conn:
+            rows = conn.execute(text("SELECT p.id, p.title, p.mode FROM projects p JOIN principals x ON x.id=p.owner_id WHERE x.subject=:subject AND x.kind='USER' AND p.deleted_at IS NULL ORDER BY p.updated_at DESC, p.id"), {"subject": subject}).mappings()
+            return [{"id": str(r["id"]), "title": r["title"], "mode": r["mode"]} for r in rows]
+
     def create_source(
         self,
         project_id: str,

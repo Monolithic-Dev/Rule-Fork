@@ -8,7 +8,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Header, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from rulefork.application.imports import ImportValidationError, parse_csv_cases
@@ -20,6 +20,7 @@ from rulefork.infrastructure.demo_sessions import (
 )
 from rulefork.infrastructure.repository import PersistenceError, configured_repository
 from rulefork.infrastructure.settings import Settings
+from rulefork.infrastructure.identity import AuthError, verify_access_token
 
 router = APIRouter(prefix="/api/v1")
 
@@ -80,6 +81,33 @@ class ProjectDTO(StrictDTO):
     id: str
     title: str
     mode: str
+
+class ProjectCreateRequest(StrictDTO):
+    title: str = Field(min_length=1, max_length=200)
+
+def _user_subject(authorization: str | None) -> str:
+    settings = Settings()
+    if not authorization or not authorization.startswith("Bearer ") or not settings.auth_jwks_url or not settings.auth_issuer or not settings.auth_audience:
+        raise _error_response(401, "AUTH_REQUIRED", "A valid bearer token is required")
+    try:
+        return str(verify_access_token(authorization[7:].strip(), jwks_url=settings.auth_jwks_url, issuer=settings.auth_issuer, audience=settings.auth_audience).sub)
+    except AuthError as exc:
+        raise _error_response(401, "AUTH_INVALID", "Authentication token was rejected") from exc
+
+@router.get("/me")
+def current_user(authorization: str | None = Header(default=None)) -> dict[str, str]:
+    return {"subject": _user_subject(authorization)}
+
+@router.post("/projects", response_model=ProjectDTO, status_code=201)
+def create_private_project(body: ProjectCreateRequest, authorization: str | None = Header(default=None)) -> ProjectDTO:
+    subject = _user_subject(authorization)
+    repository = configured_repository()
+    if repository is None:
+        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Private projects require configured persistence", retryable=True)
+    try:
+        return ProjectDTO.model_validate(repository.create_private_project(subject, body.title.strip()))
+    except Exception as exc:
+        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Project could not be created", retryable=True) from exc
 
 
 class CaseSetSummaryDTO(StrictDTO):
@@ -246,6 +274,16 @@ def validate_and_create_source(
 @router.get("/projects", response_model=list[ProjectDTO])
 def list_projects(request: Request) -> list[ProjectDTO]:
     """List projects owned by the authenticated demo session."""
+    authorization = request.headers.get("authorization")
+    if authorization:
+        subject = _user_subject(authorization)
+        repository = configured_repository()
+        if repository is None:
+            raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Private projects require configured persistence", retryable=True)
+        try:
+            return [ProjectDTO.model_validate(row) for row in repository.list_user_projects(subject)]
+        except Exception as exc:
+            raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Projects unavailable", retryable=True) from exc
     token = request.cookies.get("rf_demo_session")
     if not token:
         raise _error_response(401, "AUTH_REQUIRED", "Authentication required")
