@@ -1,5 +1,17 @@
 import { expect, test } from "@playwright/test";
 
+test("policy illustration compares both return windows", async ({ page }, info) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Activation" }).click();
+  await expect(page.getByRole("status")).toContainText("Allow · 4 days");
+  await page.screenshot({ path: info.outputPath("policy-desktop.png"), animations: "disabled" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Delivery" }).click();
+  await expect(page.getByRole("status")).toContainText("Deny · 3 days");
+  await page.screenshot({ path: info.outputPath("policy-mobile.png"), animations: "disabled" });
+});
+
 test("landing reflows and remembers the chosen theme", async ({ page }) => {
   for (const width of [1440, 768, 390]) {
     await page.setViewportSize({ width, height: 900 });
