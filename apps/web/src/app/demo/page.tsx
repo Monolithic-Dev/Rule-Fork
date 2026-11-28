@@ -1,3 +1,4 @@
+import { Brand } from "../brand";
 import Link from "next/link";
 import { Experience } from "../landing/experience";
 import { CaseReview } from "./case-review";
@@ -29,7 +30,7 @@ export default async function Demo() {
   return (
     <main className="lab" id="overview">
       <article>
-        <header><Link href="/">RuleFork</Link><span>Decision Release Lab</span><Experience /></header>
+        <header><Brand /><span>Decision Release Lab</span><Experience /></header>
         <p className="lab-label">Seeded preview</p>
         <h1>Returns policy review</h1>
         <blockquote>{preview.source_quote}</blockquote>

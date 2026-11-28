@@ -3,13 +3,14 @@
 import { useEffect, useRef } from "react";
 
 export function Experience() {
-  const themeSelect = useRef<HTMLSelectElement>(null);
+  const group = useRef<HTMLFieldSetElement>(null);
 
   useEffect(() => {
     const saved = localStorage.getItem("rulefork-theme");
     if (saved === "light" || saved === "dark") {
       document.documentElement.dataset.theme = saved;
-      if (themeSelect.current) themeSelect.current.value = saved;
+      const selected = group.current?.querySelector<HTMLInputElement>(`input[value="${saved}"]`);
+      if (selected) selected.checked = true;
     }
     if (!("IntersectionObserver" in window)) return;
     const observer = new IntersectionObserver((entries) => {
@@ -24,14 +25,16 @@ export function Experience() {
   }, []);
 
   return (
-    <select ref={themeSelect} aria-label="Color theme" defaultValue="system" onChange={(event) => {
-      const value = event.currentTarget.value;
-      document.documentElement.dataset.theme = value;
-      localStorage.setItem("rulefork-theme", value);
-    }}>
-      <option value="system">System</option>
-      <option value="light">Light</option>
-      <option value="dark">Dark</option>
-    </select>
+    <fieldset ref={group} className="theme-switch" aria-label="Color theme">
+      {Object.entries({ light: "sun", dark: "moon", system: "monitor" }).map(([mode, icon]) => (
+        <label key={mode} title={mode + " mode"}>
+          <input type="radio" name="theme" aria-label={mode + " mode"} value={mode} defaultChecked={mode === "system"} onChange={() => {
+            document.documentElement.dataset.theme = mode;
+            localStorage.setItem("rulefork-theme", mode);
+          }} />
+          <i aria-hidden="true" style={{ maskImage: `url(/lucide/${icon}.svg)` }} />
+        </label>
+      ))}
+    </fieldset>
   );
 }

@@ -19,10 +19,10 @@ test("landing reflows and remembers the chosen theme", async ({ page }) => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
-  await page.getByLabel("Color theme").selectOption("dark");
+  await page.getByRole("radio", { name: "dark mode" }).check();
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.getByLabel("Color theme").selectOption("light");
+  await page.getByRole("radio", { name: "light mode" }).check();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.getByRole("link", { name: "Account access" }).click();
   await expect(page.getByText(/sign-in and registration are unavailable/i)).toBeVisible();

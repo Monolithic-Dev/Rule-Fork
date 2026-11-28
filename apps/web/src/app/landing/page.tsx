@@ -1,3 +1,4 @@
+import { Brand } from "../brand";
 import Link from "next/link";
 import "./landing.css";
 import "./experience.css";
@@ -6,7 +7,7 @@ import { PolicyStage } from "./policy-stage";
 
 export default function Landing() {
   return <main className="landing-page">
-    <nav className="landing-nav"><Link className="landing-brand" href="/"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 4v16m0-8h7l7-8m-7 8 7 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg> RuleFork</Link><div className="landing-links"><a href="#how-it-works">How it works</a><a href="#trust">Trust</a><Link href="/demo">Try demo</Link></div><Experience /><a href="#account">Account access</a></nav>
+    <nav className="landing-nav"><Brand /><div className="landing-links"><a href="#how-it-works">How it works</a><a href="#trust">Trust</a><Link href="/demo">Try demo</Link></div><Experience /><a href="#account">Account access</a></nav>
     <section className="launch">
       <div className="launch-intro">
         <p>RuleFork / Decision Release Lab</p>

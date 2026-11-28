@@ -1,3 +1,10 @@
+.rf-brand { display:inline-flex; align-items:center; gap:.55rem; font:700 1.25rem/1 system-ui; letter-spacing:-.045em; }
+.theme-switch { display:inline-flex; margin-left:auto; padding:3px; border:1px solid var(--product-line); border-radius:999px; background:var(--product-surface); }
+.theme-switch label { position:relative; display:grid; place-items:center; width:36px; height:36px; border-radius:50%; color:var(--product-muted); cursor:pointer; }
+.theme-switch input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.theme-switch label:has(:checked) { background:var(--product-ink); color:var(--product-paper); }
+.theme-switch label:has(:focus-visible) { outline:2px solid var(--product-ink); outline-offset:2px; }
+.theme-switch i { width:19px; height:19px; background:currentColor; mask-size:contain; mask-repeat:no-repeat; pointer-events:none; }
 :root {
   --product-paper: #f5f3eb;
   --product-ink: #192a23;
