@@ -206,6 +206,11 @@ class MutationRepository:
                 for row in rows
             ]
 
+    def list_case_sets_for_user(self, subject: str, project_id: str) -> list[dict[str, Any]]:
+        with self.engine.connect() as conn:
+            rows = conn.execute(text("SELECT c.id, c.project_id, c.provenance, c.field_schema_hash, c.content_hash, count(k.id) AS row_count, coalesce(sum(k.weight),0) AS total_weight FROM case_sets c JOIN projects p ON p.id=c.project_id JOIN principals x ON x.id=p.owner_id LEFT JOIN cases k ON k.case_set_id=c.id WHERE c.project_id=:project AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL GROUP BY c.id,c.project_id,c.provenance,c.field_schema_hash,c.content_hash ORDER BY c.created_at,c.id"), {"project": project_id, "subject": subject}).mappings()
+            return [{**dict(row), "id": str(row["id"]), "project_id": str(row["project_id"])} for row in rows]
+
     def create_version(
         self, project_id: str, token_digest: str, payload: dict[str, Any]
     ) -> None:

@@ -403,6 +403,15 @@ def list_case_sets(project_id: str, request: Request) -> list[CaseSetSummaryDTO]
         raise _error_response(
             422, "INVALID_PROJECT_ID", "Invalid project UUID"
         ) from exc
+    authorization = request.headers.get("authorization")
+    if authorization:
+        repository = configured_repository()
+        if repository is None:
+            raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Private case sets require configured persistence", retryable=True)
+        rows = repository.list_case_sets_for_user(_user_subject(authorization), project_id)
+        if not rows:
+            raise _error_response(404, "PROJECT_NOT_FOUND", "Project not found")
+        return [CaseSetSummaryDTO.model_validate(row) for row in rows]
     token = request.cookies.get("rf_demo_session")
     if not token:
         raise _error_response(401, "AUTH_REQUIRED", "Authentication required")
