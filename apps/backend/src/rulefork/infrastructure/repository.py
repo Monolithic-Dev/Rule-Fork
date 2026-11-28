@@ -388,6 +388,11 @@ class MutationRepository:
                 for row in rows
             ]
 
+    def list_versions_for_user(self, subject: str, project_id: str) -> list[dict[str, Any]]:
+        with self.engine.connect() as conn:
+            rows = conn.execute(text("SELECT v.id, v.project_id, v.version_hash, v.status, v.evaluator_version, v.schema_version FROM versions v JOIN projects p ON p.id=v.project_id JOIN principals x ON x.id=p.owner_id WHERE v.project_id=:project AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL ORDER BY v.created_at, v.id"), {"project": project_id, "subject": subject}).mappings()
+            return [{**dict(row), "id": str(row["id"]), "project_id": str(row["project_id"])} for row in rows]
+
     def create_version(
         self, project_id: str, token_digest: str, payload: dict[str, Any]
     ) -> None:
