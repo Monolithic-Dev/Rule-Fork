@@ -1,0 +1,12 @@
+"use client";
+import { FormEvent, useEffect, useState } from "react";
+import { createClient } from "../../lib/supabase/browser";
+
+type Project = { id: string; title: string; mode: string };
+export default function Workspace({ email }: { email: string }) {
+  const [projects,setProjects]=useState<Project[]>([]); const [title,setTitle]=useState(""); const [busy,setBusy]=useState(false); const [error,setError]=useState("");
+  async function request(path:string, init?:RequestInit){ const token=(await createClient().auth.getSession()).data.session?.access_token; if(!token) throw new Error("Your session expired. Sign in again."); const res=await fetch(`/api/v1${path}`,{...init,headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`}}); if(!res.ok) throw new Error((await res.json().catch(()=>null))?.error?.message||"Request failed"); return res.json(); }
+  useEffect(()=>{ request("/projects").then(setProjects).catch(e=>setError(e.message)); },[]);
+  async function submit(e:FormEvent){e.preventDefault(); if(!title.trim())return; setBusy(true);setError("");try{const project=await request("/projects",{method:"POST",body:JSON.stringify({title:title.trim()})});setProjects(p=>[project,...p]);setTitle("");}catch(e){setError(e instanceof Error?e.message:"Could not create project");}finally{setBusy(false);}}
+  return <section style={{marginTop:32,maxWidth:760}}><p style={{color:"#9eacc6"}}>Owner · {email}</p><form onSubmit={submit} style={{display:"flex",gap:10,margin:"24px 0"}}><input aria-label="Project title" value={title} onChange={e=>setTitle(e.target.value)} placeholder="e.g. Returns policy" style={{flex:1,padding:12,borderRadius:8,border:"1px solid #ffffff22",background:"#0b1322",color:"white"}}/><button disabled={busy} style={{padding:"12px 18px",border:0,borderRadius:8,background:"#6d63ff",color:"white",fontWeight:700}}>{busy?"Creating…":"Create project"}</button></form>{error&&<p role="alert" style={{color:"#ff9c9c"}}>{error}</p>}<div style={{display:"grid",gap:10}}>{projects.map(p=><article key={p.id} style={{padding:18,border:"1px solid #ffffff18",borderRadius:10,background:"#101b2d"}}><strong>{p.title}</strong><small style={{display:"block",color:"#8fa0bc",marginTop:6}}>{p.mode} · {p.id}</small></article>)}{!projects.length&&!error&&<p style={{color:"#8fa0bc"}}>No private projects yet. Create your first policy workspace above.</p>}</div></section>;
+}
