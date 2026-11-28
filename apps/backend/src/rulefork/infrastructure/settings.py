@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     # Provider
     model_provider: str = "openai"
     model_id: str = ""  # Required for live calls; empty blocks dispatch
+    model_api_key: str = ""
     live_probe_enabled: bool = False
 
     # Pricing (required for live calls; no default to force explicit review)
@@ -101,6 +102,7 @@ class Settings(BaseSettings):
         return bool(
             self.live_probe_enabled
             and self.model_id
+            and self.model_api_key
             and self.model_input_usd_per_m
             and self.model_output_usd_per_m
             and self.model_price_date
