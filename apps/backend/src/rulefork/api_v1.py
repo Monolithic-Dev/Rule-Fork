@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import uuid
+from datetime import datetime, timedelta, timezone
 from dataclasses import dataclass
 from typing import Any
 
@@ -135,6 +136,17 @@ class VersionDTO(StrictDTO):
     status: str
     evaluator_version: str
     schema_version: str
+
+class AnalysisCreateRequest(StrictDTO):
+    source_version_id: str
+    case_set_id: str | None = None
+    scope_acknowledged: bool = False
+    provider_notice_version: str = ""
+
+class JobDTO(StrictDTO):
+    id: str
+    status: str
+    mode: str
 
 
 def _error_response(
@@ -304,6 +316,42 @@ def list_projects(request: Request) -> list[ProjectDTO]:
         for project in _demo_projects.values()
         if project.token_digest == token_digest
     ]
+
+@router.post("/projects/{project_id}/analyses", response_model=JobDTO, status_code=202)
+def enqueue_analysis(project_id: str, body: AnalysisCreateRequest, request: Request, idempotency_key: str | None = Header(default=None, alias="Idempotency-Key")) -> JobDTO:
+    try:
+        uuid.UUID(project_id); uuid.UUID(body.source_version_id)
+    except ValueError as exc:
+        raise _error_response(422, "INVALID_ID", "Invalid project or source identifier") from exc
+    if not idempotency_key or len(idempotency_key) > 200:
+        raise _error_response(400, "IDEMPOTENCY_REQUIRED", "Idempotency-Key is required")
+    if not body.scope_acknowledged:
+        raise _error_response(422, "SCOPE_ACKNOWLEDGEMENT_REQUIRED", "Analysis scope must be acknowledged")
+    subject = _user_subject(request.headers.get("authorization"))
+    repository = configured_repository()
+    if repository is None:
+        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Analysis requires configured persistence", retryable=True)
+    try:
+        row = repository.enqueue_private_job(subject, project_id, "PROPOSE", datetime.now(timezone.utc) + timedelta(seconds=Settings().analysis_deadline_s), idempotency_key)
+    except PersistenceError as exc:
+        raise _error_response(404, exc.args[0], "Project not found") from exc
+    except Exception as exc:
+        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Analysis could not be queued", retryable=True) from exc
+    return JobDTO(id=row["id"], status=row["status"], mode="PROPOSE")
+
+@router.get("/jobs/{job_id}", response_model=JobDTO)
+def get_job(job_id: str, request: Request) -> JobDTO:
+    try:
+        uuid.UUID(job_id)
+    except ValueError as exc:
+        raise _error_response(422, "INVALID_JOB_ID", "Invalid job identifier") from exc
+    repository = configured_repository()
+    if repository is None:
+        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Job status requires configured persistence", retryable=True)
+    row = repository.get_user_job(_user_subject(request.headers.get("authorization")), job_id)
+    if row is None:
+        raise _error_response(404, "JOB_NOT_FOUND", "Job not found")
+    return JobDTO.model_validate(row)
 
 
 @router.get("/projects/{project_id}/sources", response_model=list[SourceVersionDTO])
