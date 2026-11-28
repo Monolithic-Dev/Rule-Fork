@@ -100,6 +100,13 @@ class MutationRepository:
                 },
             )
 
+    def create_source_for_user(self, subject: str, project_id: str, source_id: str, text_value: str, sha256: str, byte_count: int, parent_source_id: str | None) -> None:
+        with self.engine.begin() as conn:
+            owner = conn.execute(text("SELECT 1 FROM projects p JOIN principals x ON x.id=p.owner_id WHERE p.id=:project AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL"), {"project": project_id, "subject": subject}).scalar_one_or_none()
+            if owner is None:
+                raise PersistenceError("PROJECT_NOT_FOUND")
+            conn.execute(text("INSERT INTO source_versions (id, project_id, parent_source_id, sha256, normalized_text, byte_count) VALUES (:id,:project,:parent,:sha,:content,:bytes)"), {"id": source_id, "project": project_id, "parent": parent_source_id, "sha": sha256, "content": text_value, "bytes": byte_count})
+
     def list_projects(self, token_digest: str) -> list[dict[str, str]]:
         with self.engine.connect() as conn:
             rows = conn.execute(

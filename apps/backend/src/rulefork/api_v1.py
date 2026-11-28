@@ -229,7 +229,9 @@ def validate_and_create_source(
             422, "INVALID_PROJECT_ID", "Invalid project UUID"
         ) from exc
 
-    _require_demo_mutation(project_id, request)
+    private_subject = _user_subject(request.headers.get("authorization")) if request.headers.get("authorization") else None
+    if private_subject is None:
+        _require_demo_mutation(project_id, request)
 
     try:
         norm = normalize_source(body.text, redaction_confirmed=body.redaction_confirmed)
@@ -244,16 +246,14 @@ def validate_and_create_source(
 
     source_id = str(uuid.uuid4())
     repository = configured_repository()
+    if private_subject and repository is None:
+        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Private sources require configured persistence", retryable=True)
     if repository is not None:
         try:
-            repository.create_source(
-                project_id,
-                source_id,
-                norm.normalized_text,
-                norm.sha256,
-                norm.byte_count,
-                body.parent_source_id,
-            )
+            if private_subject:
+                repository.create_source_for_user(private_subject, project_id, source_id, norm.normalized_text, norm.sha256, norm.byte_count, body.parent_source_id)
+            else:
+                repository.create_source(project_id, source_id, norm.normalized_text, norm.sha256, norm.byte_count, body.parent_source_id)
         except PersistenceError as exc:
             raise _error_response(404, exc.args[0], "Project not found") from exc
         except Exception as exc:
