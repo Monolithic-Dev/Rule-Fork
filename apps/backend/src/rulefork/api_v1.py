@@ -5,8 +5,8 @@ from __future__ import annotations
 import hashlib
 import json
 import uuid
-from datetime import datetime, timedelta, timezone
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Header, HTTPException, Request, Response
@@ -19,9 +19,9 @@ from rulefork.infrastructure.demo_sessions import (
     verify_csrf,
     verify_origin,
 )
+from rulefork.infrastructure.identity import AuthError, verify_access_token
 from rulefork.infrastructure.repository import PersistenceError, configured_repository
 from rulefork.infrastructure.settings import Settings
-from rulefork.infrastructure.identity import AuthError, verify_access_token
 
 router = APIRouter(prefix="/api/v1")
 
@@ -83,32 +83,65 @@ class ProjectDTO(StrictDTO):
     title: str
     mode: str
 
+
 class ProjectCreateRequest(StrictDTO):
     title: str = Field(min_length=1, max_length=200)
 
+
 def _user_subject(authorization: str | None) -> str:
     settings = Settings()
-    if not authorization or not authorization.startswith("Bearer ") or not settings.auth_jwks_url or not settings.auth_issuer or not settings.auth_audience:
+    if (
+        not authorization
+        or not authorization.startswith("Bearer ")
+        or not settings.auth_jwks_url
+        or not settings.auth_issuer
+        or not settings.auth_audience
+    ):
         raise _error_response(401, "AUTH_REQUIRED", "A valid bearer token is required")
     try:
-        return str(verify_access_token(authorization[7:].strip(), jwks_url=settings.auth_jwks_url, issuer=settings.auth_issuer, audience=settings.auth_audience).sub)
+        return str(
+            verify_access_token(
+                authorization[7:].strip(),
+                jwks_url=settings.auth_jwks_url,
+                issuer=settings.auth_issuer,
+                audience=settings.auth_audience,
+            ).sub
+        )
     except AuthError as exc:
-        raise _error_response(401, "AUTH_INVALID", "Authentication token was rejected") from exc
+        raise _error_response(
+            401, "AUTH_INVALID", "Authentication token was rejected"
+        ) from exc
+
 
 @router.get("/me")
 def current_user(authorization: str | None = Header(default=None)) -> dict[str, str]:
     return {"subject": _user_subject(authorization)}
 
+
 @router.post("/projects", response_model=ProjectDTO, status_code=201)
-def create_private_project(body: ProjectCreateRequest, authorization: str | None = Header(default=None)) -> ProjectDTO:
+def create_private_project(
+    body: ProjectCreateRequest, authorization: str | None = Header(default=None)
+) -> ProjectDTO:
     subject = _user_subject(authorization)
     repository = configured_repository()
     if repository is None:
-        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Private projects require configured persistence", retryable=True)
+        raise _error_response(
+            503,
+            "PERSISTENCE_UNAVAILABLE",
+            "Private projects require configured persistence",
+            retryable=True,
+        )
     try:
-        return ProjectDTO.model_validate(repository.create_private_project(subject, body.title.strip()))
+        return ProjectDTO.model_validate(
+            repository.create_private_project(subject, body.title.strip())
+        )
     except Exception as exc:
-        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Project could not be created", retryable=True) from exc
+        raise _error_response(
+            503,
+            "PERSISTENCE_UNAVAILABLE",
+            "Project could not be created",
+            retryable=True,
+        ) from exc
 
 
 class CaseSetSummaryDTO(StrictDTO):
@@ -137,11 +170,13 @@ class VersionDTO(StrictDTO):
     evaluator_version: str
     schema_version: str
 
+
 class AnalysisCreateRequest(StrictDTO):
     source_version_id: str
     case_set_id: str | None = None
     scope_acknowledged: bool = False
     provider_notice_version: str = ""
+
 
 class JobDTO(StrictDTO):
     id: str
@@ -241,7 +276,11 @@ def validate_and_create_source(
             422, "INVALID_PROJECT_ID", "Invalid project UUID"
         ) from exc
 
-    private_subject = _user_subject(request.headers.get("authorization")) if request.headers.get("authorization") else None
+    private_subject = (
+        _user_subject(request.headers.get("authorization"))
+        if request.headers.get("authorization")
+        else None
+    )
     if private_subject is None:
         _require_demo_mutation(project_id, request)
 
@@ -259,13 +298,33 @@ def validate_and_create_source(
     source_id = str(uuid.uuid4())
     repository = configured_repository()
     if private_subject and repository is None:
-        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Private sources require configured persistence", retryable=True)
+        raise _error_response(
+            503,
+            "PERSISTENCE_UNAVAILABLE",
+            "Private sources require configured persistence",
+            retryable=True,
+        )
     if repository is not None:
         try:
             if private_subject:
-                repository.create_source_for_user(private_subject, project_id, source_id, norm.normalized_text, norm.sha256, norm.byte_count, body.parent_source_id)
+                repository.create_source_for_user(
+                    private_subject,
+                    project_id,
+                    source_id,
+                    norm.normalized_text,
+                    norm.sha256,
+                    norm.byte_count,
+                    body.parent_source_id,
+                )
             else:
-                repository.create_source(project_id, source_id, norm.normalized_text, norm.sha256, norm.byte_count, body.parent_source_id)
+                repository.create_source(
+                    project_id,
+                    source_id,
+                    norm.normalized_text,
+                    norm.sha256,
+                    norm.byte_count,
+                    body.parent_source_id,
+                )
         except PersistenceError as exc:
             raise _error_response(404, exc.args[0], "Project not found") from exc
         except Exception as exc:
@@ -291,11 +350,21 @@ def list_projects(request: Request) -> list[ProjectDTO]:
         subject = _user_subject(authorization)
         repository = configured_repository()
         if repository is None:
-            raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Private projects require configured persistence", retryable=True)
+            raise _error_response(
+                503,
+                "PERSISTENCE_UNAVAILABLE",
+                "Private projects require configured persistence",
+                retryable=True,
+            )
         try:
-            return [ProjectDTO.model_validate(row) for row in repository.list_user_projects(subject)]
+            return [
+                ProjectDTO.model_validate(row)
+                for row in repository.list_user_projects(subject)
+            ]
         except Exception as exc:
-            raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Projects unavailable", retryable=True) from exc
+            raise _error_response(
+                503, "PERSISTENCE_UNAVAILABLE", "Projects unavailable", retryable=True
+            ) from exc
     token = request.cookies.get("rf_demo_session")
     if not token:
         raise _error_response(401, "AUTH_REQUIRED", "Authentication required")
@@ -317,27 +386,57 @@ def list_projects(request: Request) -> list[ProjectDTO]:
         if project.token_digest == token_digest
     ]
 
+
 @router.post("/projects/{project_id}/analyses", response_model=JobDTO, status_code=202)
-def enqueue_analysis(project_id: str, body: AnalysisCreateRequest, request: Request, idempotency_key: str | None = Header(default=None, alias="Idempotency-Key")) -> JobDTO:
+def enqueue_analysis(
+    project_id: str,
+    body: AnalysisCreateRequest,
+    request: Request,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+) -> JobDTO:
     try:
-        uuid.UUID(project_id); uuid.UUID(body.source_version_id)
+        uuid.UUID(project_id)
+        uuid.UUID(body.source_version_id)
     except ValueError as exc:
-        raise _error_response(422, "INVALID_ID", "Invalid project or source identifier") from exc
+        raise _error_response(
+            422, "INVALID_ID", "Invalid project or source identifier"
+        ) from exc
     if not idempotency_key or len(idempotency_key) > 200:
-        raise _error_response(400, "IDEMPOTENCY_REQUIRED", "Idempotency-Key is required")
+        raise _error_response(
+            400, "IDEMPOTENCY_REQUIRED", "Idempotency-Key is required"
+        )
     if not body.scope_acknowledged:
-        raise _error_response(422, "SCOPE_ACKNOWLEDGEMENT_REQUIRED", "Analysis scope must be acknowledged")
+        raise _error_response(
+            422, "SCOPE_ACKNOWLEDGEMENT_REQUIRED", "Analysis scope must be acknowledged"
+        )
     subject = _user_subject(request.headers.get("authorization"))
     repository = configured_repository()
     if repository is None:
-        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Analysis requires configured persistence", retryable=True)
+        raise _error_response(
+            503,
+            "PERSISTENCE_UNAVAILABLE",
+            "Analysis requires configured persistence",
+            retryable=True,
+        )
     try:
-        row = repository.enqueue_private_job(subject, project_id, "PROPOSE", datetime.now(timezone.utc) + timedelta(seconds=Settings().analysis_deadline_s), idempotency_key)
+        row = repository.enqueue_private_job(
+            subject,
+            project_id,
+            "PROPOSE",
+            datetime.now(UTC) + timedelta(seconds=Settings().analysis_deadline_s),
+            idempotency_key,
+        )
     except PersistenceError as exc:
         raise _error_response(404, exc.args[0], "Project not found") from exc
     except Exception as exc:
-        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Analysis could not be queued", retryable=True) from exc
+        raise _error_response(
+            503,
+            "PERSISTENCE_UNAVAILABLE",
+            "Analysis could not be queued",
+            retryable=True,
+        ) from exc
     return JobDTO(id=row["id"], status=row["status"], mode="PROPOSE")
+
 
 @router.get("/jobs/{job_id}", response_model=JobDTO)
 def get_job(job_id: str, request: Request) -> JobDTO:
@@ -347,11 +446,19 @@ def get_job(job_id: str, request: Request) -> JobDTO:
         raise _error_response(422, "INVALID_JOB_ID", "Invalid job identifier") from exc
     repository = configured_repository()
     if repository is None:
-        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Job status requires configured persistence", retryable=True)
-    row = repository.get_user_job(_user_subject(request.headers.get("authorization")), job_id)
+        raise _error_response(
+            503,
+            "PERSISTENCE_UNAVAILABLE",
+            "Job status requires configured persistence",
+            retryable=True,
+        )
+    row = repository.get_user_job(
+        _user_subject(request.headers.get("authorization")), job_id
+    )
     if row is None:
         raise _error_response(404, "JOB_NOT_FOUND", "Job not found")
     return JobDTO.model_validate(row)
+
 
 @router.post("/jobs/{job_id}/cancel", response_model=JobDTO)
 def cancel_job(job_id: str, request: Request) -> JobDTO:
@@ -361,8 +468,15 @@ def cancel_job(job_id: str, request: Request) -> JobDTO:
         raise _error_response(422, "INVALID_JOB_ID", "Invalid job identifier") from exc
     repository = configured_repository()
     if repository is None:
-        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Job cancellation requires configured persistence", retryable=True)
-    row = repository.cancel_user_job(_user_subject(request.headers.get("authorization")), job_id)
+        raise _error_response(
+            503,
+            "PERSISTENCE_UNAVAILABLE",
+            "Job cancellation requires configured persistence",
+            retryable=True,
+        )
+    row = repository.cancel_user_job(
+        _user_subject(request.headers.get("authorization")), job_id
+    )
     if row is None:
         raise _error_response(404, "JOB_NOT_FOUND", "Job not found")
     return JobDTO.model_validate(row)
@@ -380,8 +494,15 @@ def list_sources(project_id: str, request: Request) -> list[SourceVersionDTO]:
     if authorization:
         repository = configured_repository()
         if repository is None:
-            raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Private sources require configured persistence", retryable=True)
-        rows = repository.list_sources_for_user(_user_subject(authorization), project_id)
+            raise _error_response(
+                503,
+                "PERSISTENCE_UNAVAILABLE",
+                "Private sources require configured persistence",
+                retryable=True,
+            )
+        rows = repository.list_sources_for_user(
+            _user_subject(authorization), project_id
+        )
         if not rows:
             raise _error_response(404, "PROJECT_NOT_FOUND", "Project not found")
         return [SourceVersionDTO.model_validate(row) for row in rows]
@@ -421,8 +542,15 @@ def list_case_sets(project_id: str, request: Request) -> list[CaseSetSummaryDTO]
     if authorization:
         repository = configured_repository()
         if repository is None:
-            raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Private case sets require configured persistence", retryable=True)
-        rows = repository.list_case_sets_for_user(_user_subject(authorization), project_id)
+            raise _error_response(
+                503,
+                "PERSISTENCE_UNAVAILABLE",
+                "Private case sets require configured persistence",
+                retryable=True,
+            )
+        rows = repository.list_case_sets_for_user(
+            _user_subject(authorization), project_id
+        )
         if not rows:
             raise _error_response(404, "PROJECT_NOT_FOUND", "Project not found")
         return [CaseSetSummaryDTO.model_validate(row) for row in rows]
@@ -460,7 +588,11 @@ def create_draft_version(
         raise _error_response(
             422, "INVALID_VERSION_REFERENCE", "Invalid version reference"
         ) from exc
-    private_subject = _user_subject(request.headers.get("authorization")) if request.headers.get("authorization") else None
+    private_subject = (
+        _user_subject(request.headers.get("authorization"))
+        if request.headers.get("authorization")
+        else None
+    )
     if private_subject is None:
         _require_demo_mutation(project_id, request)
     repository = configured_repository()
@@ -535,7 +667,11 @@ def import_csv_cases(
             422, "INVALID_PROJECT_ID", "Invalid project UUID"
         ) from exc
 
-    private_subject = _user_subject(request.headers.get("authorization")) if request.headers.get("authorization") else None
+    private_subject = (
+        _user_subject(request.headers.get("authorization"))
+        if request.headers.get("authorization")
+        else None
+    )
     if private_subject is None:
         _require_demo_mutation(project_id, request)
 
@@ -554,11 +690,18 @@ def import_csv_cases(
     case_set_id = str(uuid.uuid4())
     repository = configured_repository()
     if private_subject and repository is None:
-        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Private case imports require configured persistence", retryable=True)
+        raise _error_response(
+            503,
+            "PERSISTENCE_UNAVAILABLE",
+            "Private case imports require configured persistence",
+            retryable=True,
+        )
     if repository is not None:
         try:
             if private_subject:
-                repository.create_case_set_for_user(private_subject, project_id, case_set_id, imported)
+                repository.create_case_set_for_user(
+                    private_subject, project_id, case_set_id, imported
+                )
             else:
                 repository.create_case_set(project_id, case_set_id, imported)
         except PersistenceError as exc:
