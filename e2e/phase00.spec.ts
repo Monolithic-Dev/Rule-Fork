@@ -1,5 +1,21 @@
 import { expect, test } from "@playwright/test";
 
+test("landing reflows and remembers the chosen theme", async ({ page }) => {
+  for (const width of [1440, 768, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await page.getByLabel("Color theme").selectOption("dark");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByLabel("Color theme").selectOption("light");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.getByRole("link", { name: "Account access" }).click();
+  await expect(page.getByText(/sign-in and registration are unavailable/i)).toBeVisible();
+});
+
 test("local fixture preview labels its evidence and blockers", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: /try interactive demo/i }).click();
