@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     # Phase 00 dev slice flag
     dev_slice_enabled: bool = False
 
+    # Supabase asymmetric JWT verification
+    auth_issuer: str = ""
+    auth_audience: str = ""
+    auth_jwks_url: str = ""
+
     # Provider
     model_provider: str = "openai"
     model_id: str = ""  # Required for live calls; empty blocks dispatch
