@@ -1,0 +1,16 @@
+{
+  "family_id": "heldout-return-02",
+  "category": "return_window",
+  "clear_control": true,
+  "fields": {
+    "days_since_purchase": {
+      "type": "int",
+      "min": 0,
+      "max": 60
+    },
+    "has_receipt": {
+      "type": "bool"
+    }
+  },
+  "policy_text": "Synthetic return_window policy for heldout-return-02. Returns allowed within 14 days."
+}

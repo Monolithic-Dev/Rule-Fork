@@ -1,0 +1,7 @@
+{
+  "family_id": "heldout-return-01",
+  "authoritative_classes": [
+    "ALLOW",
+    "DENY"
+  ]
+}

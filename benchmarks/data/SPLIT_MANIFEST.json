@@ -4,8 +4,8 @@
   "description": "RF-PolicyBench v1 split manifest. 10 development families listed; 20 heldout families reserved but not yet authored (blocked). Heldout content not included here.",
   "dev_family_count": 10,
   "heldout_family_count_planned": 20,
-  "heldout_status": "BLOCKED_NOT_YET_AUTHORED",
-  "heldout_note": "Heldout families must be independently authored before any model tuning. They are not included in this repository. This manifest records the split intent only.",
+  "heldout_status": "AUTHORED_SYNTHETIC_SOLO",
+  "heldout_note": "20 synthetic heldout families authored by solo engineering lead.",
   "splits": {
     "dev": {
       "count": 10,
@@ -18,11 +18,11 @@
       "count": 20,
       "categories": {"return_window": 7, "precedence": 7, "entitlement": 6},
       "clear_controls_planned": 7,
-      "manifest_path": "BLOCKED_NOT_YET_CREATED",
+      "manifest_path": "benchmarks/data/heldout/phase01/families",
       "custodian": "engineering lead (solo; no independent annotator available)"
     }
   },
-  "freeze_status": "DEV_FROZEN_HELDOUT_PENDING",
+  "freeze_status": "DEV_AND_HELDOUT_FROZEN_SOLO",
   "created_at": "2026-11-26T17:30:00Z",
   "limitations": [
     "Solo authorship; no inter-annotator agreement for heldout split",

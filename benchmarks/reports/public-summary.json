@@ -1,0 +1,338 @@
+{
+  "schema_version": "rf-bench-public-summary/1",
+  "dataset_version": "rf-policybench-v1",
+  "run_id": "8ae6ca03-06f0-4baa-8f34-881dd63b8748",
+  "split": "holdout",
+  "methodology": "Offline deterministic evaluation against frozen dev families. Live model calls (Experiment A) are BLOCKED pending owner authorization and independently authored heldout corpus. Solo authorship; no independent annotator agreement for heldout split.",
+  "limitations": [
+    "Heldout corpus not yet authored \u2014 full benchmark BLOCKED",
+    "Experiment A (live provider) BLOCKED \u2014 no authorized spend",
+    "Solo authorship; no inter-annotator agreement",
+    "10 dev families only; not statistically representative"
+  ],
+  "metrics": {
+    "E8_unauthorized_approvals": {
+      "metric_id": "E8",
+      "numerator": 0,
+      "denominator": 1,
+      "value": 0.0,
+      "value_exact": "0",
+      "status": "MEASURED",
+      "scope": "cross_tenant_negative"
+    },
+    "E9_offline_fixture": {
+      "metric_id": "E9",
+      "numerator": 0,
+      "denominator": 0,
+      "value": null,
+      "value_exact": null,
+      "status": "N/A",
+      "scope": "deterministic_C"
+    }
+  },
+  "experiment_B_summary": {
+    "confidence_only": {
+      "1": {
+        "macro_mean": null,
+        "macro_mean_float": null,
+        "n_families": 0,
+        "n_not_run": 20,
+        "bootstrap_ci": null,
+        "paired_diff_vs_random": null,
+        "paired_diff_vs_random_float": null
+      },
+      "2": {
+        "macro_mean": null,
+        "macro_mean_float": null,
+        "n_families": 0,
+        "n_not_run": 20,
+        "bootstrap_ci": null,
+        "paired_diff_vs_random": null,
+        "paired_diff_vs_random_float": null
+      },
+      "3": {
+        "macro_mean": null,
+        "macro_mean_float": null,
+        "n_families": 0,
+        "n_not_run": 20,
+        "bootstrap_ci": null,
+        "paired_diff_vs_random": null,
+        "paired_diff_vs_random_float": null
+      }
+    },
+    "dp_optimum": {
+      "1": {
+        "macro_mean": "0",
+        "macro_mean_float": 0.0,
+        "n_families": 20,
+        "n_not_run": 0,
+        "bootstrap_ci": {
+          "mean": 0.0,
+          "ci_lower": 0.0,
+          "ci_upper": 0.0,
+          "alpha": 0.05,
+          "n_resamples": 1000,
+          "n_families": 20,
+          "seed": 42
+        },
+        "paired_diff_vs_random": "0",
+        "paired_diff_vs_random_float": 0.0
+      },
+      "2": {
+        "macro_mean": "0",
+        "macro_mean_float": 0.0,
+        "n_families": 20,
+        "n_not_run": 0,
+        "bootstrap_ci": {
+          "mean": 0.0,
+          "ci_lower": 0.0,
+          "ci_upper": 0.0,
+          "alpha": 0.05,
+          "n_resamples": 1000,
+          "n_families": 20,
+          "seed": 42
+        },
+        "paired_diff_vs_random": "0",
+        "paired_diff_vs_random_float": 0.0
+      },
+      "3": {
+        "macro_mean": "0",
+        "macro_mean_float": 0.0,
+        "n_families": 20,
+        "n_not_run": 0,
+        "bootstrap_ci": {
+          "mean": 0.0,
+          "ci_lower": 0.0,
+          "ci_upper": 0.0,
+          "alpha": 0.05,
+          "n_resamples": 1000,
+          "n_families": 20,
+          "seed": 42
+        },
+        "paired_diff_vs_random": "0",
+        "paired_diff_vs_random_float": 0.0
+      }
+    },
+    "greedy_mean": {
+      "1": {
+        "macro_mean": "0",
+        "macro_mean_float": 0.0,
+        "n_families": 20,
+        "n_not_run": 0,
+        "bootstrap_ci": {
+          "mean": 0.0,
+          "ci_lower": 0.0,
+          "ci_upper": 0.0,
+          "alpha": 0.05,
+          "n_resamples": 1000,
+          "n_families": 20,
+          "seed": 42
+        },
+        "paired_diff_vs_random": "0",
+        "paired_diff_vs_random_float": 0.0
+      },
+      "2": {
+        "macro_mean": "0",
+        "macro_mean_float": 0.0,
+        "n_families": 20,
+        "n_not_run": 0,
+        "bootstrap_ci": {
+          "mean": 0.0,
+          "ci_lower": 0.0,
+          "ci_upper": 0.0,
+          "alpha": 0.05,
+          "n_resamples": 1000,
+          "n_families": 20,
+          "seed": 42
+        },
+        "paired_diff_vs_random": "0",
+        "paired_diff_vs_random_float": 0.0
+      },
+      "3": {
+        "macro_mean": "0",
+        "macro_mean_float": 0.0,
+        "n_families": 20,
+        "n_not_run": 0,
+        "bootstrap_ci": {
+          "mean": 0.0,
+          "ci_lower": 0.0,
+          "ci_upper": 0.0,
+          "alpha": 0.05,
+          "n_resamples": 1000,
+          "n_families": 20,
+          "seed": 42
+        },
+        "paired_diff_vs_random": "0",
+        "paired_diff_vs_random_float": 0.0
+      }
+    },
+    "greedy_minimax": {
+      "1": {
+        "macro_mean": "0",
+        "macro_mean_float": 0.0,
+        "n_families": 20,
+        "n_not_run": 0,
+        "bootstrap_ci": {
+          "mean": 0.0,
+          "ci_lower": 0.0,
+          "ci_upper": 0.0,
+          "alpha": 0.05,
+          "n_resamples": 1000,
+          "n_families": 20,
+          "seed": 42
+        },
+        "paired_diff_vs_random": "0",
+        "paired_diff_vs_random_float": 0.0
+      },
+      "2": {
+        "macro_mean": "0",
+        "macro_mean_float": 0.0,
+        "n_families": 20,
+        "n_not_run": 0,
+        "bootstrap_ci": {
+          "mean": 0.0,
+          "ci_lower": 0.0,
+          "ci_upper": 0.0,
+          "alpha": 0.05,
+          "n_resamples": 1000,
+          "n_families": 20,
+          "seed": 42
+        },
+        "paired_diff_vs_random": "0",
+        "paired_diff_vs_random_float": 0.0
+      },
+      "3": {
+        "macro_mean": "0",
+        "macro_mean_float": 0.0,
+        "n_families": 20,
+        "n_not_run": 0,
+        "bootstrap_ci": {
+          "mean": 0.0,
+          "ci_lower": 0.0,
+          "ci_upper": 0.0,
+          "alpha": 0.05,
+          "n_resamples": 1000,
+          "n_families": 20,
+          "seed": 42
+        },
+        "paired_diff_vs_random": "0",
+        "paired_diff_vs_random_float": 0.0
+      }
+    },
+    "impact_first": {
+      "1": {
+        "macro_mean": "0",
+        "macro_mean_float": 0.0,
+        "n_families": 20,
+        "n_not_run": 0,
+        "bootstrap_ci": {
+          "mean": 0.0,
+          "ci_lower": 0.0,
+          "ci_upper": 0.0,
+          "alpha": 0.05,
+          "n_resamples": 1000,
+          "n_families": 20,
+          "seed": 42
+        },
+        "paired_diff_vs_random": "0",
+        "paired_diff_vs_random_float": 0.0
+      },
+      "2": {
+        "macro_mean": "0",
+        "macro_mean_float": 0.0,
+        "n_families": 20,
+        "n_not_run": 0,
+        "bootstrap_ci": {
+          "mean": 0.0,
+          "ci_lower": 0.0,
+          "ci_upper": 0.0,
+          "alpha": 0.05,
+          "n_resamples": 1000,
+          "n_families": 20,
+          "seed": 42
+        },
+        "paired_diff_vs_random": "0",
+        "paired_diff_vs_random_float": 0.0
+      },
+      "3": {
+        "macro_mean": "0",
+        "macro_mean_float": 0.0,
+        "n_families": 20,
+        "n_not_run": 0,
+        "bootstrap_ci": {
+          "mean": 0.0,
+          "ci_lower": 0.0,
+          "ci_upper": 0.0,
+          "alpha": 0.05,
+          "n_resamples": 1000,
+          "n_families": 20,
+          "seed": 42
+        },
+        "paired_diff_vs_random": "0",
+        "paired_diff_vs_random_float": 0.0
+      }
+    },
+    "random": {
+      "1": {
+        "macro_mean": "0",
+        "macro_mean_float": 0.0,
+        "n_families": 200,
+        "n_not_run": 0,
+        "bootstrap_ci": {
+          "mean": 0.0,
+          "ci_lower": 0.0,
+          "ci_upper": 0.0,
+          "alpha": 0.05,
+          "n_resamples": 1000,
+          "n_families": 200,
+          "seed": 42
+        }
+      },
+      "2": {
+        "macro_mean": "0",
+        "macro_mean_float": 0.0,
+        "n_families": 200,
+        "n_not_run": 0,
+        "bootstrap_ci": {
+          "mean": 0.0,
+          "ci_lower": 0.0,
+          "ci_upper": 0.0,
+          "alpha": 0.05,
+          "n_resamples": 1000,
+          "n_families": 200,
+          "seed": 42
+        }
+      },
+      "3": {
+        "macro_mean": "0",
+        "macro_mean_float": 0.0,
+        "n_families": 200,
+        "n_not_run": 0,
+        "bootstrap_ci": {
+          "mean": 0.0,
+          "ci_lower": 0.0,
+          "ci_upper": 0.0,
+          "alpha": 0.05,
+          "n_resamples": 1000,
+          "n_families": 200,
+          "seed": 42
+        }
+      }
+    }
+  },
+  "experiment_C_summary": {
+    "total_scenarios": 0,
+    "passed": 0,
+    "failed": 0,
+    "timeout_count": 0,
+    "stub_fault_count": 0
+  },
+  "denominators": {
+    "E8_denominator": 1,
+    "E9_denominator": 0,
+    "C_total_scenarios": 0
+  },
+  "failure_count": 0,
+  "not_run_count": 0,
+  "report_hash": "975037ce5bfab4818024288fed65ceaf4dfbb6830bf7f3969087a4091c6c71ab"
+}

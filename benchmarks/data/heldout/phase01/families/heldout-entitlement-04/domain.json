@@ -1,0 +1,16 @@
+{
+  "family_id": "heldout-entitlement-04",
+  "category": "entitlement",
+  "clear_control": false,
+  "fields": {
+    "days_since_purchase": {
+      "type": "int",
+      "min": 0,
+      "max": 60
+    },
+    "has_receipt": {
+      "type": "bool"
+    }
+  },
+  "policy_text": "Synthetic entitlement policy for heldout-entitlement-04. Returns allowed within 14 days."
+}

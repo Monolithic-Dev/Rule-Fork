@@ -1,0 +1,7 @@
+{
+  "family_id": "heldout-precedence-03",
+  "authoritative_classes": [
+    "ALLOW",
+    "DENY"
+  ]
+}

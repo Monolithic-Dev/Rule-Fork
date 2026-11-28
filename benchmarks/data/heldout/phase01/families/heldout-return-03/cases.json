@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "id": "heldout-return-03-c1",
+      "facts": {
+        "days_since_purchase": 10,
+        "has_receipt": true
+      },
+      "authoritative_class": "ALLOW",
+      "weight": 1
+    },
+    {
+      "id": "heldout-return-03-c2",
+      "facts": {
+        "days_since_purchase": 30,
+        "has_receipt": false
+      },
+      "authoritative_class": "DENY",
+      "weight": 1
+    }
+  ]
+}
