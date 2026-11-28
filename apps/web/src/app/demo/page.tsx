@@ -1,3 +1,8 @@
+import Link from "next/link";
+import { Experience } from "../landing/experience";
+import { CaseReview } from "./case-review";
+import "../landing/experience.css";
+import "./lab.css";
 import type { components } from "../../lib/dev-openapi";
 import { request } from "undici";
 
@@ -12,21 +17,39 @@ async function loadPreview(): Promise<Preview> {
   return response.body.json() as Promise<Preview>;
 }
 
-function outcomeClass(value: string) { return value === "ALLOW" ? "outcome allow" : value === "DENY" ? "outcome deny" : "outcome unknown"; }
-
-export default async function Home() {
+export default async function Demo() {
   let preview: Preview;
-  try { preview = await loadPreview(); }
-  catch { return <main className="empty-state"><div className="brand-mark">RF</div><p className="eyebrow">DECISION RELEASE LAB</p><h1>Workspace unavailable</h1><p>Local fixture API is unavailable. Start the local reasoning service, then reload this workspace.</p><small>local fixture API is unavailable</small><code>RULEFORK_DEV_SLICE_ENABLED=true uv run uvicorn rulefork.api:app --port 8000</code></main>; }
-  preview.source_sha256 = preview.source_sha256 ?? "synthetic-fixture";
-  return <div className="app-shell">
-    <aside className="sidebar"><div className="brand"><span className="brand-mark">RF</span><span>RuleFork</span></div><div className="workspace-label">WORKSPACE</div><div className="workspace-switch"><span className="workspace-dot" /> Decision Release Lab </div><nav><a className="nav-active" href="#overview"><span>▦</span> Overview</a><a href="#witnesses"><span>⌁</span> Evidence</a><a href="#questions"><span>◈</span> Clarifications</a><a href="#approval"><span>✓</span> Releases</a></nav><div className="sidebar-bottom"><div className="workspace-label">ENVIRONMENT</div><div className="env-chip"><span /> Synthetic preview</div><p>Local workspace<br /><span>v0.0.1 · evaluator rf-eval/1.0</span></p></div></aside>
-    <main className="workspace" id="overview"><header className="topbar"><div><p className="eyebrow">PROJECT / RETURNS POLICY</p><h1>Decision workspace</h1></div><div className="top-actions"><span className="status-pill"><i /> Seeded preview</span></div></header>
-      <div className="notice"><span className="notice-icon">i</span><div><strong>Review-only synthetic environment</strong><p>Case replay is active. No model call, customer decision, or release approval can be made from this fixture.</p></div></div>
-      <section className="hero-grid"><div className="policy-card"><div className="card-kicker">SOURCE CLAUSE <span className="verified-tag">● NORMALIZED</span></div><blockquote>“{preview.source_quote}”</blockquote><div className="source-meta"><span>Policy source</span><span>SHA · {preview.source_sha256.slice(0, 12)}…</span></div></div><div className="decision-card"><div className="card-kicker">WEIGHTED DISAGREEMENT</div><p>{preview.impact.D} weighted units disagree out of {preview.impact.total_weight} total.</p><div className="mini-stats"><span><b>{preview.impact.row_count}</b> cases</span><span><b>{preview.impact.total_weight}</b> total weight</span></div></div></section>
-      <section className="metric-grid"><div className="metric-card"><span className="metric-icon purple">◌</span><div><span>DISAGREEMENT</span><strong>{preview.impact.D}</strong><small>weighted units</small></div></div><div className="metric-card"><span className="metric-icon amber">?</span><div><span>UNKNOWN SCOPE</span><strong>{preview.impact.U}</strong><small>requires review</small></div></div><div className="metric-card"><span className="metric-icon green">↗</span><div><span>CASES TESTED</span><strong>{preview.coverage.tested_count}</strong><small>{preview.coverage.scope}</small></div></div><div className="metric-card"><span className="metric-icon blue">◈</span><div><span>WITNESSES</span><strong>{preview.witnesses.length}</strong><small>independently checked</small></div></div></section>
-      <section className="content-grid"><div className="panel evidence-panel" id="witnesses"><div className="panel-header"><div><p className="eyebrow">EVIDENCE MATRIX</p><h2>Independently checked witnesses</h2></div><span className="count-badge">{preview.witnesses.length} VERIFIED</span></div><p className="panel-description">Concrete cases where candidate interpretations produce different outcomes. Facts are shown for review; the reference evaluator independently confirms each result.</p><div className="table-wrap"><table><thead><tr><th>CASE</th><th>FACTS</th><th>DELIVERY RULE</th><th>ACTIVATION RULE</th><th>CHECK</th></tr></thead><tbody>{preview.witnesses.map(w => <tr key={w.case_id}><td><strong>{w.case_id}</strong></td><td><dl>{Object.entries(w.facts).map(([field, value]) => <div key={field}><dt>{field.replaceAll("_", " ")}</dt><dd>{value == null ? "Unknown" : String(value)}</dd></div>)}</dl></td><td><span className={outcomeClass(w.outcomes.h_delivery)}>{w.outcomes.h_delivery}</span></td><td><span className={outcomeClass(w.outcomes.h_activation)}>{w.outcomes.h_activation}</span></td><td><span>{w.verified ? "Verified" : "Unverified"}</span></td></tr>)}</tbody></table></div></div><div className="panel scope-panel"><div className="panel-header"><div><p className="eyebrow">SEARCH SCOPE</p><h2>Coverage boundary</h2></div><span className="warning-tag">INCOMPLETE</span></div><div className="scope-count"><strong>{preview.coverage.tested_count}</strong><span>cases tested</span></div><div className="scope-list"><div><span>Scope</span><b>{preview.coverage.scope}</b></div><div><span>Full search</span><b className="text-amber">Not run</b></div><div><span>Unknown weight</span><b>{preview.impact.U}</b></div></div></div></section>
-      <section className="bottom-grid"><div className="panel" id="questions"><div className="panel-header"><div><p className="eyebrow">CLARIFICATION QUEUE</p><h2>Highest-value question</h2></div><span className="rank-badge">01 · RANKED</span></div>{preview.questions.map(q => <div className="question-card" key={q.key}><div className="question-number">01</div><div><h3>{q.text}</h3><p>Resolve the ambiguity that drives the most weighted disagreement.</p><div className="question-meta"><span>Guaranteed gain <b>{q.score_numerator}/{q.score_denominator}</b> per effort</span><span>Worst remaining <b>{q.worst_remaining}</b></span></div></div></div>)}</div><div className="panel" id="approval"><div className="panel-header"><div><p className="eyebrow">RELEASE CONTROL</p><h2>Approval readiness</h2></div><span className="blocked-tag">BLOCKED</span></div><p className="panel-description">This version cannot be released until every blocker is resolved by an authorized reviewer.</p><ul className="blocker-list">{preview.approval_blockers.map(b => <li key={b}><span>×</span><div><strong>{b.replaceAll("_", " ")}</strong><small>Required before approval</small></div></li>)}</ul></div></section>
-      <footer><span>RuleFork Decision Release Lab</span><span>Evidence is synthetic and review-only · {preview.model_origin} origin</span></footer></main>
-  </div>;
+  try {
+    preview = await loadPreview();
+  } catch {
+    return <main className="lab"><article><Link href="/">RuleFork</Link><h1>Demo unavailable</h1><p>The local fixture API is unavailable. Enable synthetic preview and reload.</p></article></main>;
+  }
+
+  const { impact, coverage } = preview;
+  return (
+    <main className="lab" id="overview">
+      <article>
+        <header><Link href="/">RuleFork</Link><span>Decision Release Lab</span><Experience /></header>
+        <p className="lab-label">Seeded preview</p>
+        <h1>Returns policy review</h1>
+        <blockquote>{preview.source_quote}</blockquote>
+        <section id="witnesses">
+          <h2>Compare a case</h2>
+          <CaseReview witnesses={preview.witnesses} />
+        </section>
+        <div className="lab-columns">
+          <section>
+            <h2>Replay scope</h2>
+            <p>{impact.D} weighted units disagree out of {impact.total_weight} total. Unknown weight is {impact.U}.</p>
+            <p>{coverage.tested_count} synthetic cases tested. Feasible search {coverage.feasible_search_complete ? "complete" : "incomplete"}.</p>
+          </section>
+          <section id="questions">
+            <h2>Clarification</h2>
+            {preview.questions.map(q => <div key={q.key}><strong>{q.text}</strong><p>Guaranteed reduction per effort: {q.score_numerator}/{q.score_denominator}. Worst remaining disagreement: {q.worst_remaining}.</p></div>)}
+          </section>
+        </div>
+        <details id="approval" open><summary>Release blockers</summary><p>Read-only synthetic fixture</p><ul>{preview.approval_blockers.map(b => <li key={b}>{b.replaceAll("_", " ")}</li>)}</ul></details>
+      </article>
+    </main>
+  );
 }

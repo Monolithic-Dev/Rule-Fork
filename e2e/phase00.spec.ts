@@ -22,7 +22,11 @@ test("local fixture preview labels its evidence and blockers", async ({ page }) 
   await expect(page).toHaveURL(/\/demo$/);
   await expect(page.getByText("Seeded preview")).toBeVisible();
   await expect(page.getByText(/6 weighted units disagree/)).toBeVisible();
-  await expect(page.getByText("r03")).toBeVisible();
+  await expect(page.getByRole("button", { name: "r03" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "r04" }).click();
+  await expect(page.getByText("Independently verified · r04")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await expect(page.getByText("FULL SEARCH NOT RUN")).toBeVisible();
   await expect(page.getByRole("button", { name: /approve/i })).toHaveCount(0);
 });
