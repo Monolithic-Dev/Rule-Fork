@@ -68,6 +68,23 @@ class MutationRepository:
             rows = conn.execute(text("SELECT p.id, p.title, p.mode FROM projects p JOIN principals x ON x.id=p.owner_id WHERE x.subject=:subject AND x.kind='USER' AND p.deleted_at IS NULL ORDER BY p.updated_at DESC, p.id"), {"subject": subject}).mappings()
             return [{"id": str(r["id"]), "title": r["title"], "mode": r["mode"]} for r in rows]
 
+    def enqueue_private_job(self, subject: str, project_id: str, mode: str, deadline_at: Any, idempotency_key: str) -> dict[str, str]:
+        job_id = str(uuid.uuid4())
+        with self.engine.begin() as conn:
+            principal = conn.execute(text("SELECT x.id FROM principals x JOIN projects p ON p.owner_id=x.id WHERE x.subject=:subject AND x.kind='USER' AND p.id=:project AND p.mode='PRIVATE' AND p.deleted_at IS NULL"), {"subject": subject, "project": project_id}).scalar_one_or_none()
+            if principal is None:
+                raise PersistenceError("PROJECT_NOT_FOUND")
+            existing = conn.execute(text("SELECT id, status FROM jobs WHERE project_id=:project AND principal_id=:principal AND status IN ('QUEUED','RUNNING','RETRY_WAIT')"), {"project": project_id, "principal": principal}).mappings().first()
+            if existing:
+                return {"id": str(existing["id"]), "status": str(existing["status"])}
+            conn.execute(text("INSERT INTO jobs (id, project_id, principal_id, mode, status, deadline_at) VALUES (:id,:project,:principal,:mode,'QUEUED',:deadline)"), {"id": job_id, "project": project_id, "principal": principal, "mode": mode, "deadline": deadline_at})
+        return {"id": job_id, "status": "QUEUED"}
+
+    def get_user_job(self, subject: str, job_id: str) -> dict[str, str] | None:
+        with self.engine.connect() as conn:
+            row = conn.execute(text("SELECT j.id, j.status, j.mode FROM jobs j JOIN principals x ON x.id=j.principal_id WHERE j.id=:job AND x.subject=:subject AND x.kind='USER'"), {"job": job_id, "subject": subject}).mappings().first()
+            return {"id": str(row["id"]), "status": str(row["status"]), "mode": str(row["mode"])} if row else None
+
     def create_source(
         self,
         project_id: str,
