@@ -174,6 +174,11 @@ class MutationRepository:
                 for row in rows
             ]
 
+    def list_sources_for_user(self, subject: str, project_id: str) -> list[dict[str, Any]]:
+        with self.engine.connect() as conn:
+            rows = conn.execute(text("SELECT s.id, s.project_id, s.sha256, s.normalized_text, s.byte_count FROM source_versions s JOIN projects p ON p.id=s.project_id JOIN principals x ON x.id=p.owner_id WHERE s.project_id=:project AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL ORDER BY s.created_at, s.id"), {"project": project_id, "subject": subject}).mappings()
+            return [{**dict(row), "id": str(row["id"]), "project_id": str(row["project_id"])} for row in rows]
+
     def list_case_sets(
         self, project_id: str, token_digest: str
     ) -> list[dict[str, Any]]:
