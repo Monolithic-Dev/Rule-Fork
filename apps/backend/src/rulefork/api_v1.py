@@ -573,6 +573,20 @@ def list_case_sets(project_id: str, request: Request) -> list[CaseSetSummaryDTO]
     return [CaseSetSummaryDTO.model_validate(row) for row in rows]
 
 
+@router.get("/projects/{project_id}/versions", response_model=list[VersionDTO])
+def list_private_versions(project_id: str, request: Request) -> list[VersionDTO]:
+    try:
+        uuid.UUID(project_id)
+    except ValueError as exc:
+        raise _error_response(422, "INVALID_PROJECT_ID", "Invalid project UUID") from exc
+    repository = configured_repository()
+    if repository is None:
+        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Versions require configured persistence", retryable=True)
+    rows = repository.list_versions_for_user(_user_subject(request.headers.get("authorization")), project_id)
+    if not rows:
+        raise _error_response(404, "PROJECT_NOT_FOUND", "Project not found")
+    return [VersionDTO.model_validate(row) for row in rows]
+
 @router.post(
     "/projects/{project_id}/versions", status_code=201, response_model=VersionDTO
 )
