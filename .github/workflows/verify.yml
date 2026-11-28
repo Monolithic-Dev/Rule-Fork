@@ -93,7 +93,7 @@ jobs:
           docker compose -f infra/compose.yaml --profile local up -d api web
           trap 'docker compose -f infra/compose.yaml --profile local down' EXIT
           for attempt in {1..30}; do
-            if curl --fail --silent http://127.0.0.1:3000 | grep --quiet 'Synthetic seeded preview'; then break; fi
+            if curl --fail --silent http://127.0.0.1:3000/demo | grep --quiet 'Seeded preview'; then break; fi
             if [ "$attempt" = 30 ]; then docker compose -f infra/compose.yaml --profile local logs; exit 1; fi
             sleep 1
           done

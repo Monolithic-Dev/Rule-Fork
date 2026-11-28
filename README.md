@@ -123,6 +123,8 @@ Known limits are deliberate and recorded in [PROJECT_STATUS.md](PROJECT_STATUS.m
 
 ### Local synthetic preview
 
+Run `powershell -ExecutionPolicy Bypass -File scripts/preflight.ps1` to see toolchain, service, database, auth, and provider presence without printing secret values. The current repository exposes the synthetic fixture and persistence primitives. Full private auth, worker dispatch, and model configuration remain blocked until the values listed in `.env.example` are provisioned.
+
 Start the API:
 
 ```powershell

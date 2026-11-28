@@ -1,0 +1,79 @@
+.rf-brand { display:inline-flex; align-items:center; gap:.55rem; font:700 1.25rem/1 system-ui; letter-spacing:-.045em; }
+.theme-switch { display:inline-flex; margin-left:auto; padding:3px; border:1px solid var(--product-line); border-radius:999px; background:var(--product-surface); }
+.theme-switch label { position:relative; display:grid; place-items:center; width:36px; height:36px; border-radius:50%; color:var(--product-muted); cursor:pointer; }
+.theme-switch input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.theme-switch label:has(:checked) { background:var(--product-ink); color:var(--product-paper); }
+.theme-switch label:has(:focus-visible) { outline:2px solid var(--product-ink); outline-offset:2px; }
+.theme-switch i { width:19px; height:19px; background:currentColor; mask-size:contain; mask-repeat:no-repeat; pointer-events:none; }
+:root {
+  --product-paper: #f5f3eb;
+  --product-ink: #192a23;
+  --product-muted: #475d52;
+  --product-line: #bdc9be;
+  --product-surface: #fffdf6;
+  --product-action: #205640;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --product-paper: #101d19;
+  --product-ink: #f3f5e7;
+  --product-muted: #b9c9bc;
+  --product-line: #456052;
+  --product-surface: #1d3027;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --product-paper: #101d19;
+    --product-ink: #f3f5e7;
+    --product-muted: #b9c9bc;
+    --product-line: #456052;
+    --product-surface: #1d3027;
+  }
+}
+.landing-page { background: var(--product-paper); color: var(--product-ink); }
+.landing-brand, .landing-links a:hover, .text-link:hover { color: var(--product-ink); }
+.landing-nav { border-bottom: 1px solid var(--product-line); flex-wrap: wrap; gap: 1rem; }
+.landing-nav select { border: 1px solid var(--product-line); padding: .4rem; border-radius: .4rem; }
+.landing-nav > a:last-child { font-size: .875rem; margin-left: auto; }
+.landing-page :focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.landing-hero { gap: clamp(2rem, 5vw, 5rem); }
+.landing-page h1, .landing-page h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 500;
+  letter-spacing: -.055em;
+}
+.landing-page h1 { font-size: clamp(2.65rem, 7vw, 5.5rem); }
+.landing-page .landing-cta { background: var(--product-action); border: 1px solid #78a285; box-shadow: none; }
+.landing-page .eyebrow, .landing-page .visual-label, .landing-links, .landing-page .text-link,
+.landing-page .hero-copy > p:not(.eyebrow), .landing-page .story-grid p,
+.landing-page .trust-section > p, .landing-footer, .proof-strip, .proof-strip b {
+  color: var(--product-muted);
+}
+.landing-page .fork-visual, .landing-page .branch, .landing-page .case-node {
+  background: var(--product-surface);
+  border-color: var(--product-line);
+}
+.landing-page .fork-visual { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; min-height: 0; padding: clamp(1rem, 3vw, 2rem); }
+.landing-page .fork-visual::before, .landing-page .branch::after { display: none; }
+.landing-page .visual-label, .landing-page .visual-policy, .landing-page .case-node, .landing-page .verified-node { grid-column: 1 / -1; }
+.landing-page .visual-policy { max-width: none; margin: 0; border-color: var(--product-line); }
+.landing-page .branch, .landing-page .case-node, .landing-page .verified-node { position: relative; inset: auto; transform: none; min-width: 0; }
+.landing-page .branch span, .landing-page .case-node small { color: var(--product-muted); }
+.landing-page .branch i { color: #ad4939; }
+.landing-page .branch-b i { color: #307758; }
+.landing-page .verified-node, .landing-page .landing-final { background: #183f31; }
+.landing-page .landing-final .eyebrow { color: #d3e4d5; }
+.landing-page .proof-strip, .landing-page .trust-section { border-color: var(--product-line); }
+.landing-page .proof-strip, .landing-page .hero-actions { flex-wrap: wrap; }
+.landing-page .account-section { padding-block: 4rem; }
+.landing-page .account-section h2 { margin-bottom: 1rem; }
+.landing-page .account-section p { margin-bottom: 1.5rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .landing-page .hero-copy, .landing-page .section-arrived { animation: arrive .6s ease-out both; }
+  @keyframes arrive { from { opacity: .35; transform: translateY(1rem); } }
+}
+@media (max-width: 480px) {
+  .landing-page .landing-hero { margin-block: 2.5rem; }
+  .landing-page .landing-section, .landing-page .trust-section { padding-block: 3rem; }
+}

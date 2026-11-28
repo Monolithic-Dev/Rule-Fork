@@ -1,0 +1,25 @@
+.landing-page .landing-nav a { color:var(--product-ink); }
+.landing-page .story-grid > div { border-top:1px solid var(--product-line); padding-top:1.5rem; }
+.launch {
+  display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:clamp(2rem,5vw,6rem);
+  max-width:82rem; margin:auto; padding:clamp(3rem,7vw,7rem) clamp(1.25rem,4vw,4rem);
+}
+.launch-intro > p:first-child { font:600 .8rem/1.6 system-ui; letter-spacing:.08em; text-transform:uppercase; }
+.landing-page .launch h1 { font:600 clamp(3.5rem,6.5vw,6.7rem)/.96 system-ui,sans-serif; letter-spacing:-.085em; margin:1.3rem 0; }
+.launch h1 em { font-family:Georgia,serif; font-weight:400; letter-spacing:-.075em; }
+.launch-intro > p { color:var(--product-muted); max-width:32rem; font-size:1.12rem; line-height:1.6; }
+.launch-link { display:inline-flex; gap:1.4rem; margin-top:1.6rem; padding:.8rem 1.2rem; border-radius:2rem; background:var(--product-ink); color:var(--product-paper); font-weight:650; }
+.policy-stage { margin:0; min-width:0; padding:clamp(1.2rem,3vw,2.3rem); border-radius:1.5rem; background:radial-gradient(ellipse at 95% 30%,#45324d,transparent 55%),radial-gradient(ellipse at 0 55%,#154d50,transparent 60%),#141722; color:#f8f5fa; box-shadow:0 20px 50px #10172124; }
+.policy-stage figcaption { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.4rem; font-weight:650; }
+.policy-stage small { color:#d3cbdd; font-weight:400; }
+.policy-stage svg { display:block; width:100%; }
+.stage-controls { display:flex; gap:.3rem; padding:.25rem; width:max-content; background:#161822; border:1px solid #676474; border-radius:2rem; }
+.stage-controls button { padding:.45rem .85rem; border-radius:2rem; cursor:pointer; }
+.stage-controls [aria-pressed=true] { background:#e9e4ef; color:#221e29; }
+.policy-stage output { display:block; margin-top:.85rem; font-size:1rem; }
+@media(prefers-reduced-motion:no-preference) {
+  .policy-stage path { transition:opacity .45s ease; }
+  .policy-stage svg { animation:ribbon-in .9s ease-out both; }
+  @keyframes ribbon-in { from { opacity:0; transform:translateY(.8rem); } }
+}
+@media(max-width:800px) { .launch { grid-template-columns:1fr; } }
