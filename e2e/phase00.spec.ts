@@ -32,7 +32,7 @@ test("local fixture preview labels its evidence and blockers", async ({ page }) 
   await page.goto("/");
   await page.getByRole("link", { name: /try interactive demo/i }).click();
   await expect(page).toHaveURL(/\/demo$/);
-  await expect(page.getByText("Seeded preview")).toBeVisible();
+  await expect(page.getByText("Seeded preview", { exact: true })).toBeVisible();
   await expect(page.getByText(/6 weighted units disagree/)).toBeVisible();
   await expect(page.getByRole("button", { name: "r03" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "r04" }).click();
