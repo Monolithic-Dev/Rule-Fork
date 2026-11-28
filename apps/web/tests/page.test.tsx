@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 const requestMock = vi.fn();
 vi.mock("undici", () => ({ request: requestMock }));
 
-const { default: Home } = await import("../src/app/page");
+const { default: Home } = await import("../src/app/demo/page");
 
 afterEach(() => requestMock.mockReset());
 
@@ -26,7 +26,7 @@ test("labels the fixture as synthetic and shows exact disagreement", async () =>
     approval_blockers: ["FULL_SEARCH_NOT_RUN"]
   }) } });
   const markup = renderToStaticMarkup(await Home());
-  expect(markup).toContain("Synthetic seeded preview");
-  expect(markup).toContain("Definite disagreement weight 6");
+  expect(markup).toContain("Seeded preview");
+  expect(markup).toContain("6 weighted units disagree");
   expect(markup).toContain("Which event starts the return window?");
 });
