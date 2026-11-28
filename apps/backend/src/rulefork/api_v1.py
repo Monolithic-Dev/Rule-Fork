@@ -353,6 +353,20 @@ def get_job(job_id: str, request: Request) -> JobDTO:
         raise _error_response(404, "JOB_NOT_FOUND", "Job not found")
     return JobDTO.model_validate(row)
 
+@router.post("/jobs/{job_id}/cancel", response_model=JobDTO)
+def cancel_job(job_id: str, request: Request) -> JobDTO:
+    try:
+        uuid.UUID(job_id)
+    except ValueError as exc:
+        raise _error_response(422, "INVALID_JOB_ID", "Invalid job identifier") from exc
+    repository = configured_repository()
+    if repository is None:
+        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Job cancellation requires configured persistence", retryable=True)
+    row = repository.cancel_user_job(_user_subject(request.headers.get("authorization")), job_id)
+    if row is None:
+        raise _error_response(404, "JOB_NOT_FOUND", "Job not found")
+    return JobDTO.model_validate(row)
+
 
 @router.get("/projects/{project_id}/sources", response_model=list[SourceVersionDTO])
 def list_sources(project_id: str, request: Request) -> list[SourceVersionDTO]:
@@ -446,7 +460,9 @@ def create_draft_version(
         raise _error_response(
             422, "INVALID_VERSION_REFERENCE", "Invalid version reference"
         ) from exc
-    _require_demo_mutation(project_id, request)
+    private_subject = _user_subject(request.headers.get("authorization")) if request.headers.get("authorization") else None
+    if private_subject is None:
+        _require_demo_mutation(project_id, request)
     repository = configured_repository()
     if repository is None:
         raise _error_response(
@@ -535,9 +551,14 @@ def import_csv_cases(
 
     case_set_id = str(uuid.uuid4())
     repository = configured_repository()
+    if private_subject and repository is None:
+        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Private case imports require configured persistence", retryable=True)
     if repository is not None:
         try:
-            repository.create_case_set(project_id, case_set_id, imported)
+            if private_subject:
+                repository.create_case_set_for_user(private_subject, project_id, case_set_id, imported)
+            else:
+                repository.create_case_set(project_id, case_set_id, imported)
         except PersistenceError as exc:
             raise _error_response(404, exc.args[0], "Project not found") from exc
         except Exception as exc:

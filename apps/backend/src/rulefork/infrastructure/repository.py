@@ -85,6 +85,11 @@ class MutationRepository:
             row = conn.execute(text("SELECT j.id, j.status, j.mode FROM jobs j JOIN principals x ON x.id=j.principal_id WHERE j.id=:job AND x.subject=:subject AND x.kind='USER'"), {"job": job_id, "subject": subject}).mappings().first()
             return {"id": str(row["id"]), "status": str(row["status"]), "mode": str(row["mode"])} if row else None
 
+    def cancel_user_job(self, subject: str, job_id: str) -> dict[str, str] | None:
+        with self.engine.begin() as conn:
+            row = conn.execute(text("UPDATE jobs j SET cancel_requested=true, status=CASE WHEN j.status='QUEUED' THEN 'CANCELLED' ELSE j.status END, stage=CASE WHEN j.status='QUEUED' THEN 'CANCELLED' ELSE 'CANCEL_REQUESTED' END, updated_at=now() FROM principals x WHERE j.id=:job AND x.id=j.principal_id AND x.subject=:subject AND x.kind='USER' RETURNING j.id, j.status, j.mode"), {"job": job_id, "subject": subject}).mappings().first()
+            return {"id": str(row["id"]), "status": str(row["status"]), "mode": str(row["mode"])} if row else None
+
     def claim_next_job(self, lease_seconds: int = 30) -> dict[str, str] | None:
         with self.engine.begin() as conn:
             row = conn.execute(text("SELECT id, project_id, mode FROM jobs WHERE status='QUEUED' AND cancel_requested=false ORDER BY created_at, id FOR UPDATE SKIP LOCKED LIMIT 1")).mappings().first()
@@ -275,6 +280,15 @@ class MutationRepository:
                         "facts": json.dumps(case["facts"], sort_keys=True),
                     },
                 )
+
+    def create_case_set_for_user(self, subject: str, project_id: str, case_set_id: str, imported: Any) -> None:
+        with self.engine.begin() as conn:
+            owner = conn.execute(text("SELECT 1 FROM projects p JOIN principals x ON x.id=p.owner_id WHERE p.id=:project AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL"), {"project": project_id, "subject": subject}).scalar_one_or_none()
+            if owner is None:
+                raise PersistenceError("PROJECT_NOT_FOUND")
+            conn.execute(text("INSERT INTO case_sets (id, project_id, provenance, field_schema_hash, content_hash, generator_version) VALUES (:id,:project,'IMPORTED',:schema,:content,'csv-import/1')"), {"id": case_set_id, "project": project_id, "schema": imported.field_schema_hash, "content": imported.content_hash})
+            for case in imported.cases:
+                conn.execute(text("INSERT INTO cases (id, project_id, case_set_id, external_id, weight, facts) VALUES (:id,:project,:set,:external,:weight,CAST(:facts AS jsonb))"), {"id": str(uuid.uuid4()), "project": project_id, "set": case_set_id, "external": case["id"], "weight": case["weight"], "facts": json.dumps(case["facts"], sort_keys=True)})
 
 
 def configured_repository() -> MutationRepository | None:
