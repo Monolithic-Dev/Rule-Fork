@@ -1,0 +1,11 @@
+"use client";
+import Link from "next/link";
+import { FormEvent, useState } from "react";
+import { createClient } from "../../lib/supabase/browser";
+import "./form.css";
+
+export default function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
+  const [email,setEmail]=useState(""); const [password,setPassword]=useState(""); const [error,setError]=useState(""); const [busy,setBusy]=useState(false); const [done,setDone]=useState(false);
+  async function submit(e: FormEvent) { e.preventDefault(); setBusy(true); setError(""); try { const supabase=createClient(); const result=mode === "sign-in" ? await supabase.auth.signInWithPassword({email,password}) : await supabase.auth.signUp({email,password,options:{emailRedirectTo:`${window.location.origin}/auth/callback`}}); if(result.error) throw result.error; if(mode === "sign-in") window.location.assign("/app"); else setDone(true); } catch(err) { setError(err instanceof Error ? err.message : "Authentication failed"); } finally { setBusy(false); } }
+  return <main className="auth-shell"><section className="auth-card"><Link className="auth-back" href="/">← RuleFork</Link><h1>{mode === "sign-in" ? "Welcome back" : "Create your workspace"}</h1><p>{mode === "sign-in" ? "Sign in to continue to your private decision workspace." : "Start a private workspace for policy analysis and verified releases."}</p>{done ? <p className="auth-error" style={{color:"#72e6b0"}}>Check your inbox to confirm your account, then sign in.</p> : <form onSubmit={submit}><label className="auth-label">Work email<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} /></label><label className="auth-label">Password<input required minLength={8} type="password" autoComplete={mode === "sign-in" ? "current-password" : "new-password"} value={password} onChange={e=>setPassword(e.target.value)} /></label>{error && <div className="auth-error" role="alert">{error}</div>}<button className="auth-submit" disabled={busy}>{busy ? "Working…" : mode === "sign-in" ? "Sign in" : "Create account"}</button></form>}<Link className="auth-link" href={mode === "sign-in" ? "/sign-up" : "/auth"}>{mode === "sign-in" ? "New to RuleFork? Create an account" : "Already have an account? Sign in"}</Link></section></main>;
+}

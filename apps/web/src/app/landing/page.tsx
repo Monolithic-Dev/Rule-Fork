@@ -7,7 +7,7 @@ import { PolicyStage } from "./policy-stage";
 
 export default function Landing() {
   return <main className="landing-page">
-    <nav className="landing-nav"><Brand /><div className="landing-links"><a href="#how-it-works">How it works</a><a href="#trust">Trust</a><Link href="/demo">Try demo</Link></div><Experience /><a href="#account">Account access</a></nav>
+    <nav className="landing-nav"><Brand /><div className="landing-links"><a href="#how-it-works">How it works</a><a href="#trust">Trust</a><Link href="/demo">Try demo</Link></div><Experience /><div className="landing-account"><Link href="/auth">Sign in</Link><Link className="landing-cta secondary" href="/sign-up">Get started</Link></div></nav>
     <section className="launch">
       <div className="launch-intro">
         <p>RuleFork / Decision Release Lab</p>
@@ -37,7 +37,7 @@ export default function Landing() {
     <footer className="landing-footer"><span>RuleFork · Decision Release Lab</span><Link href="/demo">Try the synthetic demo</Link></footer>
     <section className="landing-section account-section" id="account">
       <h2>Account access</h2>
-      <p>Sign-in and registration are unavailable in this build. Explore the synthetic policy workspace without an account.</p>
+      <p>Create a private workspace to analyze your own policies, resolve ambiguity with evidence, and export a decision contract.</p><div className="hero-actions"><Link className="landing-cta" href="/sign-up">Create workspace</Link><Link className="text-link" href="/auth">Sign in →</Link></div>
       <Link className="landing-cta" href="/demo">Open the demo</Link>
     </section>
   </main>;
