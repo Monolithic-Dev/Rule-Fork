@@ -2,6 +2,7 @@ import { Brand } from "../brand";
 import Link from "next/link";
 import { Experience } from "../landing/experience";
 import { CaseReview } from "./case-review";
+import { DemoSession } from "./demo-session";
 import "../landing/experience.css";
 import "./lab.css";
 import type { components } from "../../lib/dev-openapi";
@@ -31,7 +32,7 @@ export default async function Demo() {
     <main className="lab" id="overview">
       <article>
         <header><Brand /><span>Decision Release Lab</span><Experience /></header>
-        <p className="lab-label">Seeded preview</p>
+        <p className="lab-label">Seeded preview</p><DemoSession />
         <h1>Returns policy review</h1>
         <blockquote>{preview.source_quote}</blockquote>
         <section id="witnesses">
