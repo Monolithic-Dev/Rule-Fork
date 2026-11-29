@@ -3,7 +3,13 @@
 > Prepared: 29 November 2026  
 > Repository: `Monolithic-Dev/Rule-Fork`  
 > Current branch: `main`  
-> Current merged commit: `35b53f1`
+> Current merged commit: `fdd02a1`
+
+## Post-brief integration update — 29 November 2026
+
+Since this brief was first authored, the repository merged additional recovery work: monorepo-root environment loading for backend and Next.js, immutable `source_version_id`/`case_set_id` job input references through migration `0004_job_input_refs`, authentication recovery/reset/sign-out flows, app-level `apps/web/.env.example`, private analysis evidence reads, and job blocker/stage visibility. The live backend currently responds successfully on `/health/live` and its OpenAPI includes project, source, case-set, analysis, job, version, approval and export routes.
+
+Current local verification is mixed: the running API and web routes respond, but fresh web TypeScript verification is blocked by an incomplete local `node_modules` type tree (`@types/node`, `@types/react`, and `@types/react-dom` files are missing). No claim of a clean web build is made until dependencies are reinstalled from the lockfile.
 
 ## 1. Executive summary
 
