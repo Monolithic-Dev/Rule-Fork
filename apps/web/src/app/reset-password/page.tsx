@@ -1,0 +1,7 @@
+"use client";
+import Link from "next/link";
+import { FormEvent, useState } from "react";
+import { createClient } from "../../lib/supabase/browser";
+import "../auth/form.css";
+
+export default function ResetPassword(){const [password,setPassword]=useState("");const [message,setMessage]=useState("");const [error,setError]=useState("");const [busy,setBusy]=useState(false);async function submit(e:FormEvent){e.preventDefault();setBusy(true);setError("");try{const result=await createClient().auth.updateUser({password});if(result.error)throw result.error;setMessage("Password updated. You can sign in with your new password.");}catch(err){setError(err instanceof Error?err.message:"Reset session is invalid or expired");}finally{setBusy(false);}}return <main className="auth-shell"><section className="auth-card"><Link className="auth-back" href="/">← RuleFork</Link><h1>Choose a new password</h1><p>Use at least eight characters. This page requires a valid recovery session.</p><form onSubmit={submit}><label className="auth-label">New password<input required minLength={8} type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)}/></label>{error&&<div className="auth-error" role="alert">{error}</div>}{message&&<div className="auth-success" role="status">{message} <Link href="/auth">Sign in →</Link></div>}<button className="auth-submit" disabled={busy}>{busy?"Updating…":"Update password"}</button></form></section></main>}
