@@ -230,6 +230,81 @@ class MutationRepository:
                 },
             )
 
+    def persist_claimed_result(
+        self,
+        job: dict[str, str],
+        version: dict[str, Any],
+        analysis: dict[str, Any],
+    ) -> dict[str, str]:
+        """Atomically persist immutable version/analysis and close a lease.
+
+        The lease token is part of the update predicate. A stale worker can
+        therefore never publish a result after another worker has reclaimed the
+        job. Callers must provide hashes and evaluator output; this method does
+        not synthesize or mutate historical rows.
+        """
+        required = {"id", "source", "case_set", "hash", "fields", "constraints", "active", "candidates"}
+        if not required <= version.keys():
+            raise PersistenceError("VERSION_PAYLOAD_INCOMPLETE")
+        required_analysis = {"id", "evidence_hash", "model_origin", "status", "coverage", "impact", "candidates_summary", "timing_ms"}
+        if not required_analysis <= analysis.keys():
+            raise PersistenceError("ANALYSIS_PAYLOAD_INCOMPLETE")
+        with self.engine.begin() as conn:
+            inserted = conn.execute(
+                text("""
+                INSERT INTO versions
+                (id, project_id, source_version_id, case_set_id, version_hash,
+                 schema_version, evaluator_version, status, field_schema,
+                 constraints, assumption_catalog, active_candidate_keys, candidates)
+                VALUES (:id,:project,:source,:case_set,:hash,'rf-dsl/1',
+                        'rf-eval/1.0','DRAFT',CAST(:fields AS jsonb),
+                        CAST(:constraints AS jsonb),'[]'::jsonb,
+                        CAST(:active AS jsonb),CAST(:candidates AS jsonb))
+                ON CONFLICT (project_id, id) DO NOTHING
+                RETURNING id
+                """),
+                {"id": version["id"], "project": job["project_id"], **version,
+                 "fields": json.dumps(version["fields"], sort_keys=True),
+                 "constraints": json.dumps(version["constraints"], sort_keys=True),
+                 "active": json.dumps(version["active"], sort_keys=True),
+                 "candidates": json.dumps(version["candidates"], sort_keys=True)},
+            ).scalar_one_or_none()
+            if inserted is None:
+                raise PersistenceError("VERSION_ALREADY_EXISTS")
+            conn.execute(
+                text("""
+                INSERT INTO analysis_runs
+                (id,project_id,version_id,job_id,evidence_hash,model_origin,model_id,
+                 prompt_version,evaluator_version,status,coverage,impact,candidates_summary,
+                 witnesses,questions,approval_blockers,timing_ms)
+                VALUES (:id,:project,:version,:job,:evidence,:origin,:model,:prompt,
+                        'rf-eval/1.0',:status,CAST(:coverage AS jsonb),CAST(:impact AS jsonb),
+                        CAST(:summary AS jsonb),CAST(:witnesses AS jsonb),CAST(:questions AS jsonb),
+                        CAST(:blockers AS jsonb),:timing)
+                """),
+                {"id": analysis["id"], "project": job["project_id"], "version": version["id"],
+                 "job": job["id"], "evidence": analysis["evidence_hash"],
+                 "origin": analysis["model_origin"], "model": analysis.get("model_id"),
+                 "prompt": analysis.get("prompt_version"), "status": analysis["status"],
+                 "coverage": json.dumps(analysis["coverage"], sort_keys=True),
+                 "impact": json.dumps(analysis["impact"], sort_keys=True),
+                 "summary": json.dumps(analysis["candidates_summary"], sort_keys=True),
+                 "witnesses": json.dumps(analysis.get("witnesses", []), sort_keys=True),
+                 "questions": json.dumps(analysis.get("questions", []), sort_keys=True),
+                 "blockers": json.dumps(analysis.get("approval_blockers", []), sort_keys=True),
+                 "timing": analysis["timing_ms"]},
+            )
+            updated = conn.execute(text("""
+                UPDATE jobs SET status='SUCCEEDED', stage='COMPLETE', result_version_id=:version,
+                    result_analysis_id=:analysis, lease_token=NULL, lease_expires_at=NULL,
+                    updated_at=now() WHERE id=:job AND lease_token=:lease AND status='RUNNING'
+                RETURNING id
+            """), {"version": version["id"], "analysis": analysis["id"],
+                   "job": job["id"], "lease": job["lease_token"]}).scalar_one_or_none()
+            if updated is None:
+                raise PersistenceError("STALE_JOB_LEASE")
+        return {"job_id": job["id"], "version_id": version["id"], "analysis_id": analysis["id"]}
+
     def load_job_inputs(self, job: dict[str, str]) -> dict[str, Any]:
         """Load the immutable source/case snapshot referenced by a claimed job."""
         with self.engine.connect() as conn:
@@ -427,6 +502,76 @@ class MutationRepository:
         with self.engine.connect() as conn:
             row = conn.execute(text("SELECT a.id, a.project_id, a.version_id, a.job_id, a.evidence_hash, a.model_origin, a.model_id, a.prompt_version, a.evaluator_version, a.status, a.coverage, a.impact, a.candidates_summary, a.witnesses, a.questions, a.approval_blockers, a.timing_ms FROM analysis_runs a JOIN projects p ON p.id=a.project_id JOIN principals x ON x.id=p.owner_id WHERE a.id=:analysis AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL"), {"analysis": analysis_id, "subject": subject}).mappings().first()
             return dict(row) if row else None
+
+    def answer_clarification_for_user(
+        self, subject: str, analysis_id: str, answer: dict[str, Any],
+        idempotency_key: str, request_hash: str,
+    ) -> dict[str, Any]:
+        """Persist an answer and immutable successor in one owner-scoped transaction."""
+        with self.engine.begin() as conn:
+            prior = conn.execute(text("""
+                SELECT a.project_id, a.version_id, v.version_hash, v.source_version_id,
+                       v.case_set_id, v.field_schema, v.constraints, v.assumption_catalog,
+                       v.active_candidate_keys, v.candidates, p.owner_id
+                FROM analysis_runs a
+                JOIN versions v ON v.project_id=a.project_id AND v.id=a.version_id
+                JOIN projects p ON p.id=a.project_id
+                JOIN principals x ON x.id=p.owner_id
+                WHERE a.id=:analysis AND x.subject=:subject AND x.kind='USER'
+                  AND p.mode='PRIVATE' AND p.deleted_at IS NULL
+                FOR UPDATE OF a, v
+            """), {"analysis": analysis_id, "subject": subject}).mappings().first()
+            if prior is None:
+                raise PersistenceError("ANALYSIS_NOT_FOUND")
+            existing = conn.execute(text("""
+                SELECT response_body FROM idempotency_records
+                WHERE project_id=:project AND key=:key AND request_hash=:hash
+            """), {"project": prior["project_id"], "key": idempotency_key, "hash": request_hash}).scalar_one_or_none()
+            if existing is not None:
+                return dict(existing)
+            conflict = conn.execute(text("""
+                SELECT 1 FROM idempotency_records WHERE project_id=:project AND key=:key
+            """), {"project": prior["project_id"], "key": idempotency_key}).scalar_one_or_none()
+            if conflict is not None:
+                raise PersistenceError("IDEMPOTENCY_CONFLICT")
+            if prior["version_hash"] != answer["expected_version_hash"]:
+                raise PersistenceError("STALE_VERSION")
+            successor_id = str(uuid.uuid4())
+            clarification_id = str(uuid.uuid4())
+            canonical = {
+                "parent": str(prior["version_hash"]),
+                "question_key": answer["question_key"],
+                "answer_kind": answer["answer_kind"],
+                "option_id": answer.get("option_id"),
+            }
+            import hashlib, json
+            successor_hash = hashlib.sha256(json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+            conn.execute(text("""
+                INSERT INTO versions
+                (id, project_id, source_version_id, case_set_id, version_hash,
+                 schema_version, evaluator_version, status, field_schema, constraints,
+                 assumption_catalog, active_candidate_keys, candidates)
+                SELECT :id, project_id, source_version_id, case_set_id, :hash,
+                       schema_version, evaluator_version, 'DRAFT', field_schema, constraints,
+                       assumption_catalog, active_candidate_keys, candidates
+                FROM versions WHERE id=:parent AND project_id=:project
+            """), {"id": successor_id, "project": prior["project_id"], "parent": prior["version_id"], "hash": successor_hash})
+            conn.execute(text("""
+                INSERT INTO clarifications
+                (id, project_id, run_id, actor_id, question_key, answer_kind, option_id, resulting_version_id)
+                VALUES (:id, :project, :run, :actor, :question, :kind, :option, :result)
+            """), {"id": clarification_id, "project": prior["project_id"], "run": analysis_id,
+                   "actor": prior["owner_id"], "question": answer["question_key"],
+                   "kind": answer["answer_kind"], "option": answer.get("option_id"), "result": successor_id})
+            result = {"clarification_id": clarification_id, "resulting_version_id": successor_id,
+                      "project_id": str(prior["project_id"]), "version_hash": successor_hash}
+            conn.execute(text("""
+                INSERT INTO idempotency_records
+                (id, project_id, key, request_hash, response_status, response_body)
+                VALUES (:id, :project, :key, :hash, 201, CAST(:body AS jsonb))
+            """), {"id": str(uuid.uuid4()), "project": prior["project_id"], "key": idempotency_key,
+                   "hash": request_hash, "body": json.dumps(result)})
+            return result
 
     def create_version(
         self, project_id: str, token_digest: str, payload: dict[str, Any]

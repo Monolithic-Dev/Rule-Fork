@@ -215,6 +215,20 @@ class AnalysisDTO(StrictDTO):
     timing_ms: int
 
 
+class ClarificationRequest(StrictDTO):
+    question_key: str = Field(min_length=1, max_length=200)
+    answer_kind: str
+    option_id: str | None = Field(default=None, max_length=200)
+    expected_version_hash: str = Field(min_length=64, max_length=64)
+
+
+class ClarificationDTO(StrictDTO):
+    clarification_id: str
+    resulting_version_id: str
+    project_id: str
+    version_hash: str
+
+
 def _error_response(
     status_code: int,
     code: str,
@@ -531,6 +545,48 @@ def get_analysis(analysis_id: str, request: Request) -> AnalysisDTO:
     if row is None:
         raise _error_response(404, "ANALYSIS_NOT_FOUND", "Analysis not found")
     return AnalysisDTO.model_validate(row)
+
+
+@router.post("/analyses/{analysis_id}/clarifications", response_model=ClarificationDTO, status_code=201)
+def answer_clarification(
+    analysis_id: str,
+    body: ClarificationRequest,
+    request: Request,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+) -> ClarificationDTO:
+    """Record one answer and create an immutable successor version.
+
+    This endpoint deliberately fails closed when no persisted analysis exists; it
+    never turns a seeded or incomplete analysis into an approval-ready release.
+    """
+    try:
+        uuid.UUID(analysis_id)
+    except ValueError as exc:
+        raise _error_response(422, "INVALID_ANALYSIS_ID", "Invalid analysis identifier") from exc
+    if not idempotency_key or len(idempotency_key) > 128:
+        raise _error_response(400, "IDEMPOTENCY_REQUIRED", "Idempotency-Key is required")
+    if body.answer_kind not in {"CLOSED", "UNKNOWN"}:
+        raise _error_response(422, "INVALID_ANSWER_KIND", "answer_kind must be CLOSED or UNKNOWN")
+    if body.answer_kind == "CLOSED" and not body.option_id:
+        raise _error_response(422, "OPTION_REQUIRED", "Closed answers require option_id")
+    if any(c not in "0123456789abcdef" for c in body.expected_version_hash.lower()):
+        raise _error_response(422, "INVALID_VERSION_HASH", "expected_version_hash must be lowercase hexadecimal")
+    repository = configured_repository()
+    if repository is None:
+        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Clarification requires configured persistence", retryable=True)
+    request_hash = hashlib.sha256(body.model_dump_json().encode()).hexdigest()
+    try:
+        row = repository.answer_clarification_for_user(
+            _user_subject(request.headers.get("authorization")), analysis_id,
+            body.model_dump(), idempotency_key, request_hash,
+        )
+    except PersistenceError as exc:
+        code = str(exc)
+        status = 409 if code in {"STALE_VERSION", "IDEMPOTENCY_CONFLICT"} else 404
+        raise _error_response(status, code, "Clarification could not be applied") from exc
+    except Exception as exc:
+        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Clarification could not be applied", retryable=True) from exc
+    return ClarificationDTO.model_validate(row)
 
 
 @router.post("/jobs/{job_id}/cancel", response_model=JobDTO)
