@@ -230,6 +230,23 @@ class MutationRepository:
                 },
             )
 
+    def load_job_inputs(self, job: dict[str, str]) -> dict[str, Any]:
+        """Load the immutable source/case snapshot referenced by a claimed job."""
+        with self.engine.connect() as conn:
+            source = conn.execute(
+                text("SELECT id, sha256, normalized_text, byte_count FROM source_versions WHERE id=:source AND project_id=:project"),
+                {"source": job["source_version_id"], "project": job["project_id"]},
+            ).mappings().first()
+            if source is None:
+                raise PersistenceError("SOURCE_SNAPSHOT_NOT_FOUND")
+            case_set = conn.execute(
+                text("SELECT id, field_schema_hash, content_hash FROM case_sets WHERE id=:case_set AND project_id=:project"),
+                {"case_set": job["case_set_id"], "project": job["project_id"]},
+            ).mappings().first() if job.get("case_set_id") else None
+            if job.get("case_set_id") and case_set is None:
+                raise PersistenceError("CASE_SET_SNAPSHOT_NOT_FOUND")
+            return {"source": dict(source), "case_set": dict(case_set) if case_set else None}
+
     def create_source(
         self,
         project_id: str,
@@ -437,6 +454,22 @@ class MutationRepository:
             """),
                 payload | {"project": project_id},
             )
+
+    def create_version_for_user(self, subject: str, project_id: str, payload: dict[str, Any]) -> None:
+        with self.engine.begin() as conn:
+            owner = conn.execute(text("SELECT p.id FROM projects p JOIN principals x ON x.id=p.owner_id WHERE p.id=:project AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL"), {"project": project_id, "subject": subject}).scalar_one_or_none()
+            if owner is None:
+                raise PersistenceError("PROJECT_NOT_FOUND")
+            conn.execute(text("""
+                INSERT INTO versions
+                (id, project_id, source_version_id, case_set_id, version_hash,
+                 schema_version, evaluator_version, status, field_schema,
+                 constraints, assumption_catalog, active_candidate_keys, candidates)
+                VALUES (:id, :project, :source, :case_set, :hash, 'rf-dsl/1',
+                        'rf-eval/1.0', 'DRAFT', CAST(:fields AS jsonb),
+                        CAST(:constraints AS jsonb), '[]'::jsonb,
+                        CAST(:active AS jsonb), CAST(:candidates AS jsonb))
+            """), payload | {"project": project_id})
 
     def create_case_set(self, project_id: str, case_set_id: str, imported: Any) -> None:
         with self.engine.begin() as conn:
