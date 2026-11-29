@@ -40,6 +40,10 @@ class Settings(BaseSettings):
     model_api_key: str = ""
     live_probe_enabled: bool = False
 
+    # Explicitly opt-in deterministic provider for local contract tests only.
+    # This flag must never be enabled in a deployed environment.
+    offline_test_mode: bool = False
+
     # Pricing (required for live calls; no default to force explicit review)
     model_input_usd_per_m: str = ""  # Decimal string; empty blocks dispatch
     model_output_usd_per_m: str = ""  # Decimal string
