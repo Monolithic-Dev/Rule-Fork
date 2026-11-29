@@ -22,3 +22,4 @@
 .outcomes strong { display:block; font-size:1.4rem; }
 .lab :focus-visible { outline:2px solid currentColor; outline-offset:3px; }
 @media(max-width:600px){ .lab-columns { grid-template-columns:1fr; } .lab header span { display:none; } }
+.demo-session{margin:10px 0 18px;color:#52665b;font-size:13px}.demo-session-ready{color:#247b55}.demo-session-error{color:#b44343}
