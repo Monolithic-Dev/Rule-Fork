@@ -11,6 +11,9 @@ $results = [ordered]@{}
 function Invoke-Check([string]$Name, [scriptblock]$Action) {
   try {
     & $Action
+    if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) {
+      throw "native command exited with code $LASTEXITCODE"
+    }
     $script:results[$Name] = 'passed'
   } catch {
     $script:results[$Name] = "failed: $($_.Exception.Message)"
