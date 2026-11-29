@@ -8,6 +8,7 @@ seeded result as a substitute.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import time
 
 from rulefork.infrastructure.repository import configured_repository
@@ -21,6 +22,16 @@ def run_once() -> bool:
     job = repository.claim_next_job()
     if job is None:
         return False
+    try:
+        inputs = repository.load_job_inputs(job)
+        actual_sha = hashlib.sha256(inputs["source"]["normalized_text"].encode("utf-8")).hexdigest()
+        if actual_sha != inputs["source"]["sha256"]:
+            repository.fail_claimed_job(job["id"], job["lease_token"], "SOURCE_SNAPSHOT_HASH_MISMATCH")
+            return True
+    except Exception as exc:
+        code = str(exc) if str(exc) in {"SOURCE_SNAPSHOT_NOT_FOUND", "CASE_SET_SNAPSHOT_NOT_FOUND"} else "INPUT_SNAPSHOT_LOAD_FAILED"
+        repository.fail_claimed_job(job["id"], job["lease_token"], code)
+        return True
     settings = Settings()
     blocked = (
         "MODEL_PROVIDER_NOT_CONFIGURED"
