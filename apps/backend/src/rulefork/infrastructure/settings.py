@@ -7,6 +7,7 @@ Never print full environment; redact secrets in diagnostics.
 from __future__ import annotations
 
 from decimal import Decimal
+from pathlib import Path
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -15,7 +16,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="RULEFORK_",
-        env_file=".env",
+        # Resolve the monorepo root env when uvicorn is launched from apps/backend.
+        # Process environment variables still take precedence over this file.
+        env_file=(str(Path(__file__).resolve().parents[5] / ".env"), ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )
