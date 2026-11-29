@@ -8,6 +8,8 @@
 **/.next/
 **/*.tsbuildinfo
 .env
+.env.local
+apps/web/.env.local
 .env.*.local
 coverage/
 test-results/
