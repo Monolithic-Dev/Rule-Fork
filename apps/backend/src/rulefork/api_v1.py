@@ -183,6 +183,34 @@ class JobDTO(StrictDTO):
     status: str
     mode: str
 
+class ApprovalRequest(StrictDTO):
+    selected_candidate_key: str = Field(min_length=1, max_length=200)
+    expected_version_hash: str = Field(min_length=64, max_length=64)
+    evidence_hash: str = Field(min_length=64, max_length=64)
+
+class ExportDTO(StrictDTO):
+    status: str
+    reason: str
+
+class AnalysisDTO(StrictDTO):
+    id: str
+    project_id: str
+    version_id: str
+    job_id: str
+    evidence_hash: str
+    model_origin: str
+    model_id: str | None = None
+    prompt_version: str | None = None
+    evaluator_version: str
+    status: str
+    coverage: dict[str, Any]
+    impact: dict[str, Any]
+    candidates_summary: dict[str, Any] | list[Any]
+    witnesses: list[Any]
+    questions: list[Any]
+    approval_blockers: list[str]
+    timing_ms: int
+
 
 def _error_response(
     status_code: int,
@@ -458,6 +486,46 @@ def get_job(job_id: str, request: Request) -> JobDTO:
     if row is None:
         raise _error_response(404, "JOB_NOT_FOUND", "Job not found")
     return JobDTO.model_validate(row)
+
+@router.post("/projects/{project_id}/versions/{version_id}/approve", response_model=ApprovalRequest)
+def approve_version(project_id: str, version_id: str, body: ApprovalRequest, request: Request) -> ApprovalRequest:
+    try:
+        uuid.UUID(project_id); uuid.UUID(version_id)
+    except ValueError as exc:
+        raise _error_response(422, "INVALID_VERSION_ID", "Invalid project or version identifier") from exc
+    repository = configured_repository()
+    if repository is None:
+        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Approval requires configured persistence", retryable=True)
+    if not repository.private_version_exists(_user_subject(request.headers.get("authorization")), project_id, version_id):
+        raise _error_response(404, "VERSION_NOT_FOUND", "Version not found")
+    raise _error_response(409, "APPROVAL_NOT_ELIGIBLE", "Approval requires a completed verified analysis and release gates")
+
+@router.get("/projects/{project_id}/versions/{version_id}/export", response_model=ExportDTO)
+def export_version(project_id: str, version_id: str, request: Request) -> ExportDTO:
+    try:
+        uuid.UUID(project_id); uuid.UUID(version_id)
+    except ValueError as exc:
+        raise _error_response(422, "INVALID_VERSION_ID", "Invalid project or version identifier") from exc
+    repository = configured_repository()
+    if repository is None:
+        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Export requires configured persistence", retryable=True)
+    if not repository.private_version_exists(_user_subject(request.headers.get("authorization")), project_id, version_id):
+        raise _error_response(404, "VERSION_NOT_FOUND", "Version not found")
+    raise _error_response(409, "EXPORT_NOT_READY", "Export requires an eligible approved version")
+
+@router.get("/analyses/{analysis_id}", response_model=AnalysisDTO)
+def get_analysis(analysis_id: str, request: Request) -> AnalysisDTO:
+    try:
+        uuid.UUID(analysis_id)
+    except ValueError as exc:
+        raise _error_response(422, "INVALID_ANALYSIS_ID", "Invalid analysis identifier") from exc
+    repository = configured_repository()
+    if repository is None:
+        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Analysis evidence requires configured persistence", retryable=True)
+    row = repository.get_analysis_for_user(_user_subject(request.headers.get("authorization")), analysis_id)
+    if row is None:
+        raise _error_response(404, "ANALYSIS_NOT_FOUND", "Analysis not found")
+    return AnalysisDTO.model_validate(row)
 
 
 @router.post("/jobs/{job_id}/cancel", response_model=JobDTO)

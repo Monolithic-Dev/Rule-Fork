@@ -393,6 +393,15 @@ class MutationRepository:
             rows = conn.execute(text("SELECT v.id, v.project_id, v.version_hash, v.status, v.evaluator_version, v.schema_version FROM versions v JOIN projects p ON p.id=v.project_id JOIN principals x ON x.id=p.owner_id WHERE v.project_id=:project AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL ORDER BY v.created_at, v.id"), {"project": project_id, "subject": subject}).mappings()
             return [{**dict(row), "id": str(row["id"]), "project_id": str(row["project_id"])} for row in rows]
 
+    def private_version_exists(self, subject: str, project_id: str, version_id: str) -> bool:
+        with self.engine.connect() as conn:
+            return conn.execute(text("SELECT 1 FROM versions v JOIN projects p ON p.id=v.project_id JOIN principals x ON x.id=p.owner_id WHERE v.id=:version AND v.project_id=:project AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL"), {"version": version_id, "project": project_id, "subject": subject}).scalar_one_or_none() is not None
+
+    def get_analysis_for_user(self, subject: str, analysis_id: str) -> dict[str, Any] | None:
+        with self.engine.connect() as conn:
+            row = conn.execute(text("SELECT a.id, a.project_id, a.version_id, a.job_id, a.evidence_hash, a.model_origin, a.model_id, a.prompt_version, a.evaluator_version, a.status, a.coverage, a.impact, a.candidates_summary, a.witnesses, a.questions, a.approval_blockers, a.timing_ms FROM analysis_runs a JOIN projects p ON p.id=a.project_id JOIN principals x ON x.id=p.owner_id WHERE a.id=:analysis AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL"), {"analysis": analysis_id, "subject": subject}).mappings().first()
+            return dict(row) if row else None
+
     def create_version(
         self, project_id: str, token_digest: str, payload: dict[str, Any]
     ) -> None:
