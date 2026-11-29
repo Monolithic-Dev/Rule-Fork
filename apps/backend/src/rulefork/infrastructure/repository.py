@@ -320,7 +320,26 @@ class MutationRepository:
             ).mappings().first() if job.get("case_set_id") else None
             if job.get("case_set_id") and case_set is None:
                 raise PersistenceError("CASE_SET_SNAPSHOT_NOT_FOUND")
-            return {"source": dict(source), "case_set": dict(case_set) if case_set else None}
+            version = conn.execute(
+                text("""SELECT id, version_hash, field_schema, constraints,
+                              active_candidate_keys, candidates
+                       FROM versions
+                       WHERE project_id=:project AND source_version_id=:source
+                         AND (:case_set IS NULL OR case_set_id=:case_set)
+                       ORDER BY created_at DESC, id DESC LIMIT 1"""),
+                {"project": job["project_id"], "source": job["source_version_id"],
+                 "case_set": job.get("case_set_id") or None},
+            ).mappings().first()
+            if version is None:
+                raise PersistenceError("VERSION_SNAPSHOT_NOT_FOUND")
+            cases = []
+            if job.get("case_set_id"):
+                cases = [dict(row) for row in conn.execute(
+                    text("SELECT external_id AS id, weight, facts FROM cases WHERE project_id=:project AND case_set_id=:case_set ORDER BY id"),
+                    {"project": job["project_id"], "case_set": job["case_set_id"]},
+                ).mappings().all()]
+            return {"source": dict(source), "case_set": dict(case_set) if case_set else None,
+                    "version": dict(version), "cases": cases}
 
     def create_source(
         self,
