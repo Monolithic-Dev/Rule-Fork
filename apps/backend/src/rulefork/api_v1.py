@@ -182,6 +182,9 @@ class JobDTO(StrictDTO):
     id: str
     status: str
     mode: str
+    stage: str | None = None
+    error_code: str | None = None
+    error_retryable: bool = False
 
 class ApprovalRequest(StrictDTO):
     selected_candidate_key: str = Field(min_length=1, max_length=200)

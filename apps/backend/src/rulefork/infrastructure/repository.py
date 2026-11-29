@@ -138,7 +138,7 @@ class MutationRepository:
             row = (
                 conn.execute(
                     text(
-                        "SELECT j.id, j.status, j.mode FROM jobs j JOIN principals x ON x.id=j.principal_id WHERE j.id=:job AND x.subject=:subject AND x.kind='USER'"
+                        "SELECT j.id, j.status, j.mode, j.stage, j.error_code, j.error_retryable FROM jobs j JOIN principals x ON x.id=j.principal_id WHERE j.id=:job AND x.subject=:subject AND x.kind='USER'"
                     ),
                     {"job": job_id, "subject": subject},
                 )
@@ -150,6 +150,9 @@ class MutationRepository:
                     "id": str(row["id"]),
                     "status": str(row["status"]),
                     "mode": str(row["mode"]),
+                    "stage": str(row["stage"]),
+                    "error_code": row["error_code"],
+                    "error_retryable": bool(row["error_retryable"]),
                 }
                 if row
                 else None
