@@ -1,0 +1,12 @@
+.settings-shell{min-height:100vh;background:radial-gradient(circle at 90% 0%,#172b4d 0,#090f1b 42%,#070b12 100%);color:#edf3ff;padding:48px max(24px,7vw)}
+.settings-shell h1{font-size:clamp(2rem,4vw,3.25rem);letter-spacing:-.04em;margin:10px 0 12px}
+.settings-lede{color:#9eacc4;max-width:600px;margin:0 0 30px;line-height:1.65}
+.settings-card{display:grid;gap:20px;max-width:620px;background:rgba(17,28,48,.84);border:1px solid #2a3b5a;border-radius:18px;padding:28px;box-shadow:0 22px 70px rgba(0,0,0,.24)}
+.settings-card .auth-label{display:grid;gap:8px;color:#bac7dc;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}
+.settings-card input,.settings-card select{width:100%;box-sizing:border-box;background:#0d1728;border:1px solid #334768;border-radius:10px;color:#f5f8ff;padding:12px 14px;font:inherit;letter-spacing:normal;text-transform:none}
+.settings-card input:focus,.settings-card select:focus{outline:2px solid #7897ff;outline-offset:2px}
+.settings-card input[readonly]{color:#8998b2;cursor:not-allowed}
+.settings-check{display:flex;align-items:center;gap:10px;color:#c5d0e3;font-size:.95rem}
+.settings-check input{width:18px;height:18px;accent-color:#8c7bff}
+.settings-card .auth-submit{margin-top:4px}
+@media(max-width:640px){.settings-shell{padding:30px 18px}.settings-card{padding:20px}}
