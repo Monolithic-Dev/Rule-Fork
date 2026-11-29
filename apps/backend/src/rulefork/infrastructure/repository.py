@@ -96,6 +96,8 @@ class MutationRepository:
         mode: str,
         deadline_at: Any,
         idempotency_key: str,
+        source_version_id: str | None = None,
+        case_set_id: str | None = None,
     ) -> dict[str, str]:
         job_id = str(uuid.uuid4())
         with self.engine.begin() as conn:
@@ -121,7 +123,7 @@ class MutationRepository:
                 return {"id": str(existing["id"]), "status": str(existing["status"])}
             conn.execute(
                 text(
-                    "INSERT INTO jobs (id, project_id, principal_id, mode, status, deadline_at) VALUES (:id,:project,:principal,:mode,'QUEUED',:deadline)"
+                        "INSERT INTO jobs (id, project_id, principal_id, mode, status, deadline_at, source_version_id, case_set_id) VALUES (:id,:project,:principal,:mode,'QUEUED',:deadline,:source,:case_set)"
                 ),
                 {
                     "id": job_id,
@@ -129,6 +131,8 @@ class MutationRepository:
                     "principal": principal,
                     "mode": mode,
                     "deadline": deadline_at,
+                    "source": source_version_id,
+                    "case_set": case_set_id,
                 },
             )
         return {"id": job_id, "status": "QUEUED"}
@@ -185,7 +189,7 @@ class MutationRepository:
             row = (
                 conn.execute(
                     text(
-                        "SELECT id, project_id, mode FROM jobs WHERE status='QUEUED' AND cancel_requested=false ORDER BY created_at, id FOR UPDATE SKIP LOCKED LIMIT 1"
+                        "SELECT id, project_id, mode, source_version_id, case_set_id FROM jobs WHERE status='QUEUED' AND cancel_requested=false ORDER BY created_at, id FOR UPDATE SKIP LOCKED LIMIT 1"
                     )
                 )
                 .mappings()
@@ -204,6 +208,8 @@ class MutationRepository:
                 "id": str(row["id"]),
                 "project_id": str(row["project_id"]),
                 "mode": str(row["mode"]),
+                "source_version_id": str(row["source_version_id"]) if row["source_version_id"] else "",
+                "case_set_id": str(row["case_set_id"]) if row["case_set_id"] else "",
                 "lease_token": lease,
             }
 
