@@ -24,8 +24,18 @@ test("landing reflows and remembers the chosen theme", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.getByRole("radio", { name: "light mode" }).check();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await page.getByRole("link", { name: "Account access" }).click();
-  await expect(page.getByText(/sign-in and registration are unavailable/i)).toBeVisible();
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/auth$/);
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await expect(page.getByLabel("Work email")).toBeVisible();
+  await page.getByRole("link", { name: /create an account/i }).click();
+  await expect(page).toHaveURL(/\/sign-up$/);
+  await expect(page.getByRole("heading", { name: "Create your workspace" })).toBeVisible();
+});
+
+test("private workspace exposes a real project action without pretending to be signed in", async ({ page }) => {
+  await page.goto("/app");
+  await expect(page).toHaveURL(/\/auth$/);
 });
 
 test("local fixture preview labels its evidence and blockers", async ({ page }) => {
