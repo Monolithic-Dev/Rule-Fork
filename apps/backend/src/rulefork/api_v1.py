@@ -456,6 +456,8 @@ def enqueue_analysis(
             "PROPOSE",
             datetime.now(UTC) + timedelta(seconds=Settings().analysis_deadline_s),
             idempotency_key,
+            body.source_version_id,
+            body.case_set_id,
         )
     except PersistenceError as exc:
         raise _error_response(404, exc.args[0], "Project not found") from exc
