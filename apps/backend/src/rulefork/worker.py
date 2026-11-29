@@ -11,7 +11,7 @@ import argparse
 import hashlib
 import time
 
-from rulefork.infrastructure.repository import configured_repository
+from rulefork.infrastructure.repository import PersistenceError, configured_repository
 from rulefork.infrastructure.settings import Settings
 
 
@@ -28,7 +28,7 @@ def run_once() -> bool:
         if actual_sha != inputs["source"]["sha256"]:
             repository.fail_claimed_job(job["id"], job["lease_token"], "SOURCE_SNAPSHOT_HASH_MISMATCH")
             return True
-    except Exception as exc:
+    except PersistenceError as exc:
         code = str(exc) if str(exc) in {"SOURCE_SNAPSHOT_NOT_FOUND", "CASE_SET_SNAPSHOT_NOT_FOUND"} else "INPUT_SNAPSHOT_LOAD_FAILED"
         repository.fail_claimed_job(job["id"], job["lease_token"], code)
         return True

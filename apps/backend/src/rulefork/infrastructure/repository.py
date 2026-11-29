@@ -137,7 +137,7 @@ class MutationRepository:
             )
         return {"id": job_id, "status": "QUEUED"}
 
-    def get_user_job(self, subject: str, job_id: str) -> dict[str, str] | None:
+    def get_user_job(self, subject: str, job_id: str) -> dict[str, Any] | None:
         with self.engine.connect() as conn:
             row = (
                 conn.execute(
@@ -162,7 +162,7 @@ class MutationRepository:
                 else None
             )
 
-    def cancel_user_job(self, subject: str, job_id: str) -> dict[str, str] | None:
+    def cancel_user_job(self, subject: str, job_id: str) -> dict[str, Any] | None:
         with self.engine.begin() as conn:
             row = (
                 conn.execute(
