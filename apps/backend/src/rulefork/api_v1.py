@@ -702,13 +702,8 @@ def create_draft_version(
     version_hash = hashlib.sha256(
         json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
-    from rulefork.infrastructure.demo_sessions import sha256_hex
-
     try:
-        repository.create_version(
-            project_id,
-            sha256_hex(request.cookies["rf_demo_session"]),
-            {
+        payload = {
                 "id": version_id,
                 "source": body.source_version_id,
                 "case_set": body.case_set_id,
@@ -717,8 +712,12 @@ def create_draft_version(
                 "constraints": json.dumps(body.constraints),
                 "active": "[]",
                 "candidates": json.dumps(body.candidates),
-            },
-        )
+            }
+        if private_subject:
+            repository.create_version_for_user(private_subject, project_id, payload)
+        else:
+            from rulefork.infrastructure.demo_sessions import sha256_hex
+            repository.create_version(project_id, sha256_hex(request.cookies["rf_demo_session"]), payload)
     except PersistenceError as exc:
         raise _error_response(404, exc.args[0], "Project or source not found") from exc
     except Exception as exc:
