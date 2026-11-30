@@ -25,6 +25,7 @@
     "undici": "6.29.1"
   },
   "devDependencies": {
+    "@next/env": "^16.4.6",
     "@playwright/test": "^1.0.0",
     "@tailwindcss/postcss": "^4.0.0",
     "@testing-library/jest-dom": "^6.0.0",

@@ -123,7 +123,7 @@ class MutationRepository:
                 return {"id": str(existing["id"]), "status": str(existing["status"])}
             conn.execute(
                 text(
-                        "INSERT INTO jobs (id, project_id, principal_id, mode, status, deadline_at, source_version_id, case_set_id) VALUES (:id,:project,:principal,:mode,'QUEUED',:deadline,:source,:case_set)"
+                    "INSERT INTO jobs (id, project_id, principal_id, mode, status, deadline_at, source_version_id, case_set_id) VALUES (:id,:project,:principal,:mode,'QUEUED',:deadline,:source,:case_set)"
                 ),
                 {
                     "id": job_id,
@@ -208,7 +208,9 @@ class MutationRepository:
                 "id": str(row["id"]),
                 "project_id": str(row["project_id"]),
                 "mode": str(row["mode"]),
-                "source_version_id": str(row["source_version_id"]) if row["source_version_id"] else "",
+                "source_version_id": str(row["source_version_id"])
+                if row["source_version_id"]
+                else "",
                 "case_set_id": str(row["case_set_id"]) if row["case_set_id"] else "",
                 "lease_token": lease,
             }
@@ -243,10 +245,28 @@ class MutationRepository:
         job. Callers must provide hashes and evaluator output; this method does
         not synthesize or mutate historical rows.
         """
-        required = {"id", "source", "case_set", "hash", "fields", "constraints", "active", "candidates"}
+        required = {
+            "id",
+            "source",
+            "case_set",
+            "hash",
+            "fields",
+            "constraints",
+            "active",
+            "candidates",
+        }
         if not required <= version.keys():
             raise PersistenceError("VERSION_PAYLOAD_INCOMPLETE")
-        required_analysis = {"id", "evidence_hash", "model_origin", "status", "coverage", "impact", "candidates_summary", "timing_ms"}
+        required_analysis = {
+            "id",
+            "evidence_hash",
+            "model_origin",
+            "status",
+            "coverage",
+            "impact",
+            "candidates_summary",
+            "timing_ms",
+        }
         if not required_analysis <= analysis.keys():
             raise PersistenceError("ANALYSIS_PAYLOAD_INCOMPLETE")
         with self.engine.begin() as conn:
@@ -263,11 +283,15 @@ class MutationRepository:
                 ON CONFLICT (project_id, id) DO NOTHING
                 RETURNING id
                 """),
-                {"id": version["id"], "project": job["project_id"], **version,
-                 "fields": json.dumps(version["fields"], sort_keys=True),
-                 "constraints": json.dumps(version["constraints"], sort_keys=True),
-                 "active": json.dumps(version["active"], sort_keys=True),
-                 "candidates": json.dumps(version["candidates"], sort_keys=True)},
+                {
+                    "id": version["id"],
+                    "project": job["project_id"],
+                    **version,
+                    "fields": json.dumps(version["fields"], sort_keys=True),
+                    "constraints": json.dumps(version["constraints"], sort_keys=True),
+                    "active": json.dumps(version["active"], sort_keys=True),
+                    "candidates": json.dumps(version["candidates"], sort_keys=True),
+                },
             ).scalar_one_or_none()
             if inserted is None:
                 raise PersistenceError("VERSION_ALREADY_EXISTS")
@@ -282,64 +306,122 @@ class MutationRepository:
                         CAST(:summary AS jsonb),CAST(:witnesses AS jsonb),CAST(:questions AS jsonb),
                         CAST(:blockers AS jsonb),:timing)
                 """),
-                {"id": analysis["id"], "project": job["project_id"], "version": version["id"],
-                 "job": job["id"], "evidence": analysis["evidence_hash"],
-                 "origin": analysis["model_origin"], "model": analysis.get("model_id"),
-                 "prompt": analysis.get("prompt_version"), "status": analysis["status"],
-                 "coverage": json.dumps(analysis["coverage"], sort_keys=True),
-                 "impact": json.dumps(analysis["impact"], sort_keys=True),
-                 "summary": json.dumps(analysis["candidates_summary"], sort_keys=True),
-                 "witnesses": json.dumps(analysis.get("witnesses", []), sort_keys=True),
-                 "questions": json.dumps(analysis.get("questions", []), sort_keys=True),
-                 "blockers": json.dumps(analysis.get("approval_blockers", []), sort_keys=True),
-                 "timing": analysis["timing_ms"]},
+                {
+                    "id": analysis["id"],
+                    "project": job["project_id"],
+                    "version": version["id"],
+                    "job": job["id"],
+                    "evidence": analysis["evidence_hash"],
+                    "origin": analysis["model_origin"],
+                    "model": analysis.get("model_id"),
+                    "prompt": analysis.get("prompt_version"),
+                    "status": analysis["status"],
+                    "coverage": json.dumps(analysis["coverage"], sort_keys=True),
+                    "impact": json.dumps(analysis["impact"], sort_keys=True),
+                    "summary": json.dumps(
+                        analysis["candidates_summary"], sort_keys=True
+                    ),
+                    "witnesses": json.dumps(
+                        analysis.get("witnesses", []), sort_keys=True
+                    ),
+                    "questions": json.dumps(
+                        analysis.get("questions", []), sort_keys=True
+                    ),
+                    "blockers": json.dumps(
+                        analysis.get("approval_blockers", []), sort_keys=True
+                    ),
+                    "timing": analysis["timing_ms"],
+                },
             )
-            updated = conn.execute(text("""
+            updated = conn.execute(
+                text("""
                 UPDATE jobs SET status='SUCCEEDED', stage='COMPLETE', result_version_id=:version,
                     result_analysis_id=:analysis, lease_token=NULL, lease_expires_at=NULL,
                     updated_at=now() WHERE id=:job AND lease_token=:lease AND status='RUNNING'
                 RETURNING id
-            """), {"version": version["id"], "analysis": analysis["id"],
-                   "job": job["id"], "lease": job["lease_token"]}).scalar_one_or_none()
+            """),
+                {
+                    "version": version["id"],
+                    "analysis": analysis["id"],
+                    "job": job["id"],
+                    "lease": job["lease_token"],
+                },
+            ).scalar_one_or_none()
             if updated is None:
                 raise PersistenceError("STALE_JOB_LEASE")
-        return {"job_id": job["id"], "version_id": version["id"], "analysis_id": analysis["id"]}
+        return {
+            "job_id": job["id"],
+            "version_id": version["id"],
+            "analysis_id": analysis["id"],
+        }
 
     def load_job_inputs(self, job: dict[str, str]) -> dict[str, Any]:
         """Load the immutable source/case snapshot referenced by a claimed job."""
         with self.engine.connect() as conn:
-            source = conn.execute(
-                text("SELECT id, sha256, normalized_text, byte_count FROM source_versions WHERE id=:source AND project_id=:project"),
-                {"source": job["source_version_id"], "project": job["project_id"]},
-            ).mappings().first()
+            source = (
+                conn.execute(
+                    text(
+                        "SELECT id, sha256, normalized_text, byte_count FROM source_versions WHERE id=:source AND project_id=:project"
+                    ),
+                    {"source": job["source_version_id"], "project": job["project_id"]},
+                )
+                .mappings()
+                .first()
+            )
             if source is None:
                 raise PersistenceError("SOURCE_SNAPSHOT_NOT_FOUND")
-            case_set = conn.execute(
-                text("SELECT id, field_schema_hash, content_hash FROM case_sets WHERE id=:case_set AND project_id=:project"),
-                {"case_set": job["case_set_id"], "project": job["project_id"]},
-            ).mappings().first() if job.get("case_set_id") else None
+            case_set = (
+                conn.execute(
+                    text(
+                        "SELECT id, field_schema_hash, content_hash FROM case_sets WHERE id=:case_set AND project_id=:project"
+                    ),
+                    {"case_set": job["case_set_id"], "project": job["project_id"]},
+                )
+                .mappings()
+                .first()
+                if job.get("case_set_id")
+                else None
+            )
             if job.get("case_set_id") and case_set is None:
                 raise PersistenceError("CASE_SET_SNAPSHOT_NOT_FOUND")
-            version = conn.execute(
-                text("""SELECT id, version_hash, field_schema, constraints,
+            version = (
+                conn.execute(
+                    text("""SELECT id, version_hash, field_schema, constraints,
                               active_candidate_keys, candidates
                        FROM versions
                        WHERE project_id=:project AND source_version_id=:source
                          AND (:case_set IS NULL OR case_set_id=:case_set)
                        ORDER BY created_at DESC, id DESC LIMIT 1"""),
-                {"project": job["project_id"], "source": job["source_version_id"],
-                 "case_set": job.get("case_set_id") or None},
-            ).mappings().first()
+                    {
+                        "project": job["project_id"],
+                        "source": job["source_version_id"],
+                        "case_set": job.get("case_set_id") or None,
+                    },
+                )
+                .mappings()
+                .first()
+            )
             if version is None:
                 raise PersistenceError("VERSION_SNAPSHOT_NOT_FOUND")
             cases = []
             if job.get("case_set_id"):
-                cases = [dict(row) for row in conn.execute(
-                    text("SELECT external_id AS id, weight, facts FROM cases WHERE project_id=:project AND case_set_id=:case_set ORDER BY id"),
-                    {"project": job["project_id"], "case_set": job["case_set_id"]},
-                ).mappings().all()]
-            return {"source": dict(source), "case_set": dict(case_set) if case_set else None,
-                    "version": dict(version), "cases": cases}
+                cases = [
+                    dict(row)
+                    for row in conn.execute(
+                        text(
+                            "SELECT external_id AS id, weight, facts FROM cases WHERE project_id=:project AND case_set_id=:case_set ORDER BY id"
+                        ),
+                        {"project": job["project_id"], "case_set": job["case_set_id"]},
+                    )
+                    .mappings()
+                    .all()
+                ]
+            return {
+                "source": dict(source),
+                "case_set": dict(case_set) if case_set else None,
+                "version": dict(version),
+                "cases": cases,
+            }
 
     def create_source(
         self,
@@ -508,27 +590,68 @@ class MutationRepository:
                 for row in rows
             ]
 
-    def list_versions_for_user(self, subject: str, project_id: str) -> list[dict[str, Any]]:
+    def list_versions_for_user(
+        self, subject: str, project_id: str
+    ) -> list[dict[str, Any]]:
         with self.engine.connect() as conn:
-            rows = conn.execute(text("SELECT v.id, v.project_id, v.version_hash, v.status, v.evaluator_version, v.schema_version FROM versions v JOIN projects p ON p.id=v.project_id JOIN principals x ON x.id=p.owner_id WHERE v.project_id=:project AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL ORDER BY v.created_at, v.id"), {"project": project_id, "subject": subject}).mappings()
-            return [{**dict(row), "id": str(row["id"]), "project_id": str(row["project_id"])} for row in rows]
+            rows = conn.execute(
+                text(
+                    "SELECT v.id, v.project_id, v.version_hash, v.status, v.evaluator_version, v.schema_version FROM versions v JOIN projects p ON p.id=v.project_id JOIN principals x ON x.id=p.owner_id WHERE v.project_id=:project AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL ORDER BY v.created_at, v.id"
+                ),
+                {"project": project_id, "subject": subject},
+            ).mappings()
+            return [
+                {
+                    **dict(row),
+                    "id": str(row["id"]),
+                    "project_id": str(row["project_id"]),
+                }
+                for row in rows
+            ]
 
-    def private_version_exists(self, subject: str, project_id: str, version_id: str) -> bool:
+    def private_version_exists(
+        self, subject: str, project_id: str, version_id: str
+    ) -> bool:
         with self.engine.connect() as conn:
-            return conn.execute(text("SELECT 1 FROM versions v JOIN projects p ON p.id=v.project_id JOIN principals x ON x.id=p.owner_id WHERE v.id=:version AND v.project_id=:project AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL"), {"version": version_id, "project": project_id, "subject": subject}).scalar_one_or_none() is not None
+            return (
+                conn.execute(
+                    text(
+                        "SELECT 1 FROM versions v JOIN projects p ON p.id=v.project_id JOIN principals x ON x.id=p.owner_id WHERE v.id=:version AND v.project_id=:project AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL"
+                    ),
+                    {"version": version_id, "project": project_id, "subject": subject},
+                ).scalar_one_or_none()
+                is not None
+            )
 
-    def get_analysis_for_user(self, subject: str, analysis_id: str) -> dict[str, Any] | None:
+    def get_analysis_for_user(
+        self, subject: str, analysis_id: str
+    ) -> dict[str, Any] | None:
         with self.engine.connect() as conn:
-            row = conn.execute(text("SELECT a.id, a.project_id, a.version_id, a.job_id, a.evidence_hash, a.model_origin, a.model_id, a.prompt_version, a.evaluator_version, a.status, a.coverage, a.impact, a.candidates_summary, a.witnesses, a.questions, a.approval_blockers, a.timing_ms FROM analysis_runs a JOIN projects p ON p.id=a.project_id JOIN principals x ON x.id=p.owner_id WHERE a.id=:analysis AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL"), {"analysis": analysis_id, "subject": subject}).mappings().first()
+            row = (
+                conn.execute(
+                    text(
+                        "SELECT a.id, a.project_id, a.version_id, a.job_id, a.evidence_hash, a.model_origin, a.model_id, a.prompt_version, a.evaluator_version, a.status, a.coverage, a.impact, a.candidates_summary, a.witnesses, a.questions, a.approval_blockers, a.timing_ms FROM analysis_runs a JOIN projects p ON p.id=a.project_id JOIN principals x ON x.id=p.owner_id WHERE a.id=:analysis AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL"
+                    ),
+                    {"analysis": analysis_id, "subject": subject},
+                )
+                .mappings()
+                .first()
+            )
             return dict(row) if row else None
 
     def answer_clarification_for_user(
-        self, subject: str, analysis_id: str, answer: dict[str, Any],
-        idempotency_key: str, request_hash: str,
+        self,
+        subject: str,
+        analysis_id: str,
+        answer: dict[str, Any],
+        idempotency_key: str,
+        request_hash: str,
     ) -> dict[str, Any]:
         """Persist an answer and immutable successor in one owner-scoped transaction."""
         with self.engine.begin() as conn:
-            prior = conn.execute(text("""
+            prior = (
+                conn.execute(
+                    text("""
                 SELECT a.project_id, a.version_id, v.version_hash, v.source_version_id,
                        v.case_set_id, v.field_schema, v.constraints, v.assumption_catalog,
                        v.active_candidate_keys, v.candidates, p.owner_id
@@ -539,18 +662,33 @@ class MutationRepository:
                 WHERE a.id=:analysis AND x.subject=:subject AND x.kind='USER'
                   AND p.mode='PRIVATE' AND p.deleted_at IS NULL
                 FOR UPDATE OF a, v
-            """), {"analysis": analysis_id, "subject": subject}).mappings().first()
+            """),
+                    {"analysis": analysis_id, "subject": subject},
+                )
+                .mappings()
+                .first()
+            )
             if prior is None:
                 raise PersistenceError("ANALYSIS_NOT_FOUND")
-            existing = conn.execute(text("""
+            existing = conn.execute(
+                text("""
                 SELECT response_body FROM idempotency_records
                 WHERE project_id=:project AND key=:key AND request_hash=:hash
-            """), {"project": prior["project_id"], "key": idempotency_key, "hash": request_hash}).scalar_one_or_none()
+            """),
+                {
+                    "project": prior["project_id"],
+                    "key": idempotency_key,
+                    "hash": request_hash,
+                },
+            ).scalar_one_or_none()
             if existing is not None:
                 return dict(existing)
-            conflict = conn.execute(text("""
+            conflict = conn.execute(
+                text("""
                 SELECT 1 FROM idempotency_records WHERE project_id=:project AND key=:key
-            """), {"project": prior["project_id"], "key": idempotency_key}).scalar_one_or_none()
+            """),
+                {"project": prior["project_id"], "key": idempotency_key},
+            ).scalar_one_or_none()
             if conflict is not None:
                 raise PersistenceError("IDEMPOTENCY_CONFLICT")
             if prior["version_hash"] != answer["expected_version_hash"]:
@@ -563,9 +701,14 @@ class MutationRepository:
                 "answer_kind": answer["answer_kind"],
                 "option_id": answer.get("option_id"),
             }
-            import hashlib, json
-            successor_hash = hashlib.sha256(json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-            conn.execute(text("""
+            import hashlib
+            import json
+
+            successor_hash = hashlib.sha256(
+                json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode()
+            ).hexdigest()
+            conn.execute(
+                text("""
                 INSERT INTO versions
                 (id, project_id, source_version_id, case_set_id, version_hash,
                  schema_version, evaluator_version, status, field_schema, constraints,
@@ -574,22 +717,51 @@ class MutationRepository:
                        schema_version, evaluator_version, 'DRAFT', field_schema, constraints,
                        assumption_catalog, active_candidate_keys, candidates
                 FROM versions WHERE id=:parent AND project_id=:project
-            """), {"id": successor_id, "project": prior["project_id"], "parent": prior["version_id"], "hash": successor_hash})
-            conn.execute(text("""
+            """),
+                {
+                    "id": successor_id,
+                    "project": prior["project_id"],
+                    "parent": prior["version_id"],
+                    "hash": successor_hash,
+                },
+            )
+            conn.execute(
+                text("""
                 INSERT INTO clarifications
                 (id, project_id, run_id, actor_id, question_key, answer_kind, option_id, resulting_version_id)
                 VALUES (:id, :project, :run, :actor, :question, :kind, :option, :result)
-            """), {"id": clarification_id, "project": prior["project_id"], "run": analysis_id,
-                   "actor": prior["owner_id"], "question": answer["question_key"],
-                   "kind": answer["answer_kind"], "option": answer.get("option_id"), "result": successor_id})
-            result = {"clarification_id": clarification_id, "resulting_version_id": successor_id,
-                      "project_id": str(prior["project_id"]), "version_hash": successor_hash}
-            conn.execute(text("""
+            """),
+                {
+                    "id": clarification_id,
+                    "project": prior["project_id"],
+                    "run": analysis_id,
+                    "actor": prior["owner_id"],
+                    "question": answer["question_key"],
+                    "kind": answer["answer_kind"],
+                    "option": answer.get("option_id"),
+                    "result": successor_id,
+                },
+            )
+            result = {
+                "clarification_id": clarification_id,
+                "resulting_version_id": successor_id,
+                "project_id": str(prior["project_id"]),
+                "version_hash": successor_hash,
+            }
+            conn.execute(
+                text("""
                 INSERT INTO idempotency_records
                 (id, project_id, key, request_hash, response_status, response_body)
                 VALUES (:id, :project, :key, :hash, 201, CAST(:body AS jsonb))
-            """), {"id": str(uuid.uuid4()), "project": prior["project_id"], "key": idempotency_key,
-                   "hash": request_hash, "body": json.dumps(result)})
+            """),
+                {
+                    "id": str(uuid.uuid4()),
+                    "project": prior["project_id"],
+                    "key": idempotency_key,
+                    "hash": request_hash,
+                    "body": json.dumps(result),
+                },
+            )
             return result
 
     def create_version(
@@ -619,12 +791,20 @@ class MutationRepository:
                 payload | {"project": project_id},
             )
 
-    def create_version_for_user(self, subject: str, project_id: str, payload: dict[str, Any]) -> None:
+    def create_version_for_user(
+        self, subject: str, project_id: str, payload: dict[str, Any]
+    ) -> None:
         with self.engine.begin() as conn:
-            owner = conn.execute(text("SELECT p.id FROM projects p JOIN principals x ON x.id=p.owner_id WHERE p.id=:project AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL"), {"project": project_id, "subject": subject}).scalar_one_or_none()
+            owner = conn.execute(
+                text(
+                    "SELECT p.id FROM projects p JOIN principals x ON x.id=p.owner_id WHERE p.id=:project AND x.subject=:subject AND x.kind='USER' AND p.mode='PRIVATE' AND p.deleted_at IS NULL"
+                ),
+                {"project": project_id, "subject": subject},
+            ).scalar_one_or_none()
             if owner is None:
                 raise PersistenceError("PROJECT_NOT_FOUND")
-            conn.execute(text("""
+            conn.execute(
+                text("""
                 INSERT INTO versions
                 (id, project_id, source_version_id, case_set_id, version_hash,
                  schema_version, evaluator_version, status, field_schema,
@@ -633,7 +813,9 @@ class MutationRepository:
                         'rf-eval/1.0', 'DRAFT', CAST(:fields AS jsonb),
                         CAST(:constraints AS jsonb), '[]'::jsonb,
                         CAST(:active AS jsonb), CAST(:candidates AS jsonb))
-            """), payload | {"project": project_id})
+            """),
+                payload | {"project": project_id},
+            )
 
     def create_case_set(self, project_id: str, case_set_id: str, imported: Any) -> None:
         with self.engine.begin() as conn:

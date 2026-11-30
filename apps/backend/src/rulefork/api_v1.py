@@ -186,14 +186,17 @@ class JobDTO(StrictDTO):
     error_code: str | None = None
     error_retryable: bool = False
 
+
 class ApprovalRequest(StrictDTO):
     selected_candidate_key: str = Field(min_length=1, max_length=200)
     expected_version_hash: str = Field(min_length=64, max_length=64)
     evidence_hash: str = Field(min_length=64, max_length=64)
 
+
 class ExportDTO(StrictDTO):
     status: str
     reason: str
+
 
 class AnalysisDTO(StrictDTO):
     id: str
@@ -506,48 +509,97 @@ def get_job(job_id: str, request: Request) -> JobDTO:
         raise _error_response(404, "JOB_NOT_FOUND", "Job not found")
     return JobDTO.model_validate(row)
 
-@router.post("/projects/{project_id}/versions/{version_id}/approve", response_model=ApprovalRequest)
-def approve_version(project_id: str, version_id: str, body: ApprovalRequest, request: Request) -> ApprovalRequest:
+
+@router.post(
+    "/projects/{project_id}/versions/{version_id}/approve",
+    response_model=ApprovalRequest,
+)
+def approve_version(
+    project_id: str, version_id: str, body: ApprovalRequest, request: Request
+) -> ApprovalRequest:
     try:
-        uuid.UUID(project_id); uuid.UUID(version_id)
+        uuid.UUID(project_id)
+        uuid.UUID(version_id)
     except ValueError as exc:
-        raise _error_response(422, "INVALID_VERSION_ID", "Invalid project or version identifier") from exc
+        raise _error_response(
+            422, "INVALID_VERSION_ID", "Invalid project or version identifier"
+        ) from exc
     repository = configured_repository()
     if repository is None:
-        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Approval requires configured persistence", retryable=True)
-    if not repository.private_version_exists(_user_subject(request.headers.get("authorization")), project_id, version_id):
+        raise _error_response(
+            503,
+            "PERSISTENCE_UNAVAILABLE",
+            "Approval requires configured persistence",
+            retryable=True,
+        )
+    if not repository.private_version_exists(
+        _user_subject(request.headers.get("authorization")), project_id, version_id
+    ):
         raise _error_response(404, "VERSION_NOT_FOUND", "Version not found")
-    raise _error_response(409, "APPROVAL_NOT_ELIGIBLE", "Approval requires a completed verified analysis and release gates")
+    raise _error_response(
+        409,
+        "APPROVAL_NOT_ELIGIBLE",
+        "Approval requires a completed verified analysis and release gates",
+    )
 
-@router.get("/projects/{project_id}/versions/{version_id}/export", response_model=ExportDTO)
+
+@router.get(
+    "/projects/{project_id}/versions/{version_id}/export", response_model=ExportDTO
+)
 def export_version(project_id: str, version_id: str, request: Request) -> ExportDTO:
     try:
-        uuid.UUID(project_id); uuid.UUID(version_id)
+        uuid.UUID(project_id)
+        uuid.UUID(version_id)
     except ValueError as exc:
-        raise _error_response(422, "INVALID_VERSION_ID", "Invalid project or version identifier") from exc
+        raise _error_response(
+            422, "INVALID_VERSION_ID", "Invalid project or version identifier"
+        ) from exc
     repository = configured_repository()
     if repository is None:
-        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Export requires configured persistence", retryable=True)
-    if not repository.private_version_exists(_user_subject(request.headers.get("authorization")), project_id, version_id):
+        raise _error_response(
+            503,
+            "PERSISTENCE_UNAVAILABLE",
+            "Export requires configured persistence",
+            retryable=True,
+        )
+    if not repository.private_version_exists(
+        _user_subject(request.headers.get("authorization")), project_id, version_id
+    ):
         raise _error_response(404, "VERSION_NOT_FOUND", "Version not found")
-    raise _error_response(409, "EXPORT_NOT_READY", "Export requires an eligible approved version")
+    raise _error_response(
+        409, "EXPORT_NOT_READY", "Export requires an eligible approved version"
+    )
+
 
 @router.get("/analyses/{analysis_id}", response_model=AnalysisDTO)
 def get_analysis(analysis_id: str, request: Request) -> AnalysisDTO:
     try:
         uuid.UUID(analysis_id)
     except ValueError as exc:
-        raise _error_response(422, "INVALID_ANALYSIS_ID", "Invalid analysis identifier") from exc
+        raise _error_response(
+            422, "INVALID_ANALYSIS_ID", "Invalid analysis identifier"
+        ) from exc
     repository = configured_repository()
     if repository is None:
-        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Analysis evidence requires configured persistence", retryable=True)
-    row = repository.get_analysis_for_user(_user_subject(request.headers.get("authorization")), analysis_id)
+        raise _error_response(
+            503,
+            "PERSISTENCE_UNAVAILABLE",
+            "Analysis evidence requires configured persistence",
+            retryable=True,
+        )
+    row = repository.get_analysis_for_user(
+        _user_subject(request.headers.get("authorization")), analysis_id
+    )
     if row is None:
         raise _error_response(404, "ANALYSIS_NOT_FOUND", "Analysis not found")
     return AnalysisDTO.model_validate(row)
 
 
-@router.post("/analyses/{analysis_id}/clarifications", response_model=ClarificationDTO, status_code=201)
+@router.post(
+    "/analyses/{analysis_id}/clarifications",
+    response_model=ClarificationDTO,
+    status_code=201,
+)
 def answer_clarification(
     analysis_id: str,
     body: ClarificationRequest,
@@ -562,30 +614,57 @@ def answer_clarification(
     try:
         uuid.UUID(analysis_id)
     except ValueError as exc:
-        raise _error_response(422, "INVALID_ANALYSIS_ID", "Invalid analysis identifier") from exc
+        raise _error_response(
+            422, "INVALID_ANALYSIS_ID", "Invalid analysis identifier"
+        ) from exc
     if not idempotency_key or len(idempotency_key) > 128:
-        raise _error_response(400, "IDEMPOTENCY_REQUIRED", "Idempotency-Key is required")
+        raise _error_response(
+            400, "IDEMPOTENCY_REQUIRED", "Idempotency-Key is required"
+        )
     if body.answer_kind not in {"CLOSED", "UNKNOWN"}:
-        raise _error_response(422, "INVALID_ANSWER_KIND", "answer_kind must be CLOSED or UNKNOWN")
+        raise _error_response(
+            422, "INVALID_ANSWER_KIND", "answer_kind must be CLOSED or UNKNOWN"
+        )
     if body.answer_kind == "CLOSED" and not body.option_id:
-        raise _error_response(422, "OPTION_REQUIRED", "Closed answers require option_id")
+        raise _error_response(
+            422, "OPTION_REQUIRED", "Closed answers require option_id"
+        )
     if any(c not in "0123456789abcdef" for c in body.expected_version_hash.lower()):
-        raise _error_response(422, "INVALID_VERSION_HASH", "expected_version_hash must be lowercase hexadecimal")
+        raise _error_response(
+            422,
+            "INVALID_VERSION_HASH",
+            "expected_version_hash must be lowercase hexadecimal",
+        )
     repository = configured_repository()
     if repository is None:
-        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Clarification requires configured persistence", retryable=True)
+        raise _error_response(
+            503,
+            "PERSISTENCE_UNAVAILABLE",
+            "Clarification requires configured persistence",
+            retryable=True,
+        )
     request_hash = hashlib.sha256(body.model_dump_json().encode()).hexdigest()
     try:
         row = repository.answer_clarification_for_user(
-            _user_subject(request.headers.get("authorization")), analysis_id,
-            body.model_dump(), idempotency_key, request_hash,
+            _user_subject(request.headers.get("authorization")),
+            analysis_id,
+            body.model_dump(),
+            idempotency_key,
+            request_hash,
         )
     except PersistenceError as exc:
         code = str(exc)
         status = 409 if code in {"STALE_VERSION", "IDEMPOTENCY_CONFLICT"} else 404
-        raise _error_response(status, code, "Clarification could not be applied") from exc
+        raise _error_response(
+            status, code, "Clarification could not be applied"
+        ) from exc
     except Exception as exc:
-        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Clarification could not be applied", retryable=True) from exc
+        raise _error_response(
+            503,
+            "PERSISTENCE_UNAVAILABLE",
+            "Clarification could not be applied",
+            retryable=True,
+        ) from exc
     return ClarificationDTO.model_validate(row)
 
 
@@ -707,14 +786,24 @@ def list_private_versions(project_id: str, request: Request) -> list[VersionDTO]
     try:
         uuid.UUID(project_id)
     except ValueError as exc:
-        raise _error_response(422, "INVALID_PROJECT_ID", "Invalid project UUID") from exc
+        raise _error_response(
+            422, "INVALID_PROJECT_ID", "Invalid project UUID"
+        ) from exc
     repository = configured_repository()
     if repository is None:
-        raise _error_response(503, "PERSISTENCE_UNAVAILABLE", "Versions require configured persistence", retryable=True)
-    rows = repository.list_versions_for_user(_user_subject(request.headers.get("authorization")), project_id)
+        raise _error_response(
+            503,
+            "PERSISTENCE_UNAVAILABLE",
+            "Versions require configured persistence",
+            retryable=True,
+        )
+    rows = repository.list_versions_for_user(
+        _user_subject(request.headers.get("authorization")), project_id
+    )
     if not rows:
         raise _error_response(404, "PROJECT_NOT_FOUND", "Project not found")
     return [VersionDTO.model_validate(row) for row in rows]
+
 
 @router.post(
     "/projects/{project_id}/versions", status_code=201, response_model=VersionDTO
@@ -760,20 +849,23 @@ def create_draft_version(
     ).hexdigest()
     try:
         payload = {
-                "id": version_id,
-                "source": body.source_version_id,
-                "case_set": body.case_set_id,
-                "hash": version_hash,
-                "fields": json.dumps(body.field_schema),
-                "constraints": json.dumps(body.constraints),
-                "active": "[]",
-                "candidates": json.dumps(body.candidates),
-            }
+            "id": version_id,
+            "source": body.source_version_id,
+            "case_set": body.case_set_id,
+            "hash": version_hash,
+            "fields": json.dumps(body.field_schema),
+            "constraints": json.dumps(body.constraints),
+            "active": "[]",
+            "candidates": json.dumps(body.candidates),
+        }
         if private_subject:
             repository.create_version_for_user(private_subject, project_id, payload)
         else:
             from rulefork.infrastructure.demo_sessions import sha256_hex
-            repository.create_version(project_id, sha256_hex(request.cookies["rf_demo_session"]), payload)
+
+            repository.create_version(
+                project_id, sha256_hex(request.cookies["rf_demo_session"]), payload
+            )
     except PersistenceError as exc:
         raise _error_response(404, exc.args[0], "Project or source not found") from exc
     except Exception as exc:

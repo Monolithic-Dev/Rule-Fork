@@ -18,7 +18,6 @@ from rulefork.infrastructure.model import (
     ProviderResult,
     ProviderStatus,
     SafeDiagnostic,
-    ProposalProvider,
     sha256_str,
 )
 

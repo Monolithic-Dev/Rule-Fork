@@ -3,6 +3,7 @@
 This module only adapts persisted values; it never calls a model or invents
 missing domain data. Missing or malformed snapshots fail closed.
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -36,7 +37,9 @@ def build_evaluation_input(inputs: dict[str, Any]) -> dict[str, Any]:
         facts = case.get("facts")
         if not isinstance(facts, dict):
             raise JobInputError("CASE_SNAPSHOT_INVALID")
-        normalized_cases.append({"id": case["id"], "weight": case.get("weight", 1), "facts": dict(facts)})
+        normalized_cases.append(
+            {"id": case["id"], "weight": case.get("weight", 1), "facts": dict(facts)}
+        )
     return {
         "source": text,
         "source_sha256": source.get("sha256"),

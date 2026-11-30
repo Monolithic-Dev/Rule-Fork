@@ -24,12 +24,20 @@ def run_once() -> bool:
         return False
     try:
         inputs = repository.load_job_inputs(job)
-        actual_sha = hashlib.sha256(inputs["source"]["normalized_text"].encode("utf-8")).hexdigest()
+        actual_sha = hashlib.sha256(
+            inputs["source"]["normalized_text"].encode("utf-8")
+        ).hexdigest()
         if actual_sha != inputs["source"]["sha256"]:
-            repository.fail_claimed_job(job["id"], job["lease_token"], "SOURCE_SNAPSHOT_HASH_MISMATCH")
+            repository.fail_claimed_job(
+                job["id"], job["lease_token"], "SOURCE_SNAPSHOT_HASH_MISMATCH"
+            )
             return True
     except PersistenceError as exc:
-        code = str(exc) if str(exc) in {"SOURCE_SNAPSHOT_NOT_FOUND", "CASE_SET_SNAPSHOT_NOT_FOUND"} else "INPUT_SNAPSHOT_LOAD_FAILED"
+        code = (
+            str(exc)
+            if str(exc) in {"SOURCE_SNAPSHOT_NOT_FOUND", "CASE_SET_SNAPSHOT_NOT_FOUND"}
+            else "INPUT_SNAPSHOT_LOAD_FAILED"
+        )
         repository.fail_claimed_job(job["id"], job["lease_token"], code)
         return True
     settings = Settings()
